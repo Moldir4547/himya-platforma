@@ -82,3 +82,6 @@ html[data-theme=dark] #app table tbody tr{background:var(--sheet)!important}
 html[data-theme=dark] #app table tbody tr:nth-child(even){background:#223147!important}
 html[data-theme=dark] #app .file-viewer .viewer-canvas table tbody tr{background:white!important}
 html[data-theme=dark] #app .cg-procedure .complete .cg-step-dot{background:#286b4c!important;color:white!important}
+
+html[data-theme=dark] #app .tj-home .tj-titration-hero{background:#1b2738!important;color:#e9eff8;border-color:var(--edge)}
+html[data-theme=dark] #app .tj-titration-hero .tj-text-link{color:var(--ink)!important}

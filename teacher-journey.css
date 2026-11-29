@@ -178,3 +178,19 @@
  .tj-home .tj-hero{grid-template-columns:minmax(0, 1fr)}
  .tj-hero-photo{grid-row:1}
 }
+
+/* Homepage illustration from the titration design. */
+.tj-home .tj-titration-hero{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;background:#fff;border-color:#e3e8f2;color:#14284f}
+.tj-home .tj-titration-hero h1{color:#14284f;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.1rem,5.1vw,4rem);line-height:1.08;margin:0 0 16px;max-width:none}
+.tj-home .tj-titration-hero p{color:#4a5f85;font-size:clamp(1.05rem,2vw,1.25rem);line-height:1.55;margin-bottom:26px}
+.tj-home .tj-titration-hero .tj-primary{background:#ba1e65;border-color:#ba1e65;border-radius:999px;padding-inline:28px}
+.tj-home .tj-titration-hero .tj-primary:hover{background:#9e1956;border-color:#9e1956}
+.tj-home .tj-titration-hero .tj-text-link{color:#14284f}
+.tj-titration-illustration{display:block;width:100%;height:auto;max-width:560px;justify-self:center;overflow:visible;color:inherit}
+@media(max-width:800px){.tj-home .tj-titration-hero{grid-template-columns:minmax(0,1fr);gap:20px}.tj-titration-illustration{max-width:390px}}
+@media(prefers-reduced-motion:no-preference){
+ .tj-titration-drop{animation:tj-drop-fall 1.3s linear infinite}
+ .tj-titration-liquid{animation:tj-indicator 8s linear infinite}
+}
+@keyframes tj-drop-fall{from{transform:translateY(0)}to{transform:translateY(124px)}85%{opacity:1}to{opacity:0}}
+@keyframes tj-indicator{0%,25%{fill:#dcebfa}60%{fill:#f4a6cb}80%,100%{fill:#e83e8c}}
