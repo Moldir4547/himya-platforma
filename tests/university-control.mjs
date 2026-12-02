@@ -1,8 +1,8 @@
-import {knowledgeCardData} from '../university-control.js';
+import {knowledgeCardData,createUniversityControl} from '../university-control.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {CONTROL_QUESTIONS as qs,CONTROL_TOPICS,CONTROL_DURATION_SECONDS,remainingSeconds,reviewControl} from '../university-control-data.js';
+import {CONTROL_QUESTIONS as qs,CONTROL_TOPICS,CONTROL_DURATION_SECONDS,remainingSeconds,reviewControl,CONTROL_TWO_QUESTIONS,CONTROL_TWO_TOPICS} from '../university-control-data.js';
 test('30 unique questions cover all seven requested topics with valid explanations',()=>{
  assert.equal(qs.length,30);assert.equal(new Set(qs.map(q=>q.id)).size,30);assert.equal(CONTROL_DURATION_SECONDS,1800);
  for(const [id,,count] of CONTROL_TOPICS)assert.equal(qs.filter(q=>q.topic===id).length,count);
@@ -31,4 +31,41 @@ test('knowledge card isolates learners, orders labs and history, excludes naviga
  assert.equal(d.latest.score,24);assert.equal(d.best,24);assert.deepEqual(d.attempts.map(a=>a.id),['new','old']);assert.equal(d.groups.materials.length,0);
  state.user={id:'a',role:'university_student'};state.progress=state.analytics.details;
  assert.deepEqual(knowledgeCardData(state,history).groups.labs.map(r=>r.item_id),['4','10']);
+});
+
+test('second control covers every study topic and independently checks calculation keys',()=>{
+ assert.equal(CONTROL_TWO_QUESTIONS.length,30);
+ assert.equal(new Set(CONTROL_TWO_QUESTIONS.map(q=>q.id)).size,30);
+ assert.deepEqual(new Set(CONTROL_TWO_QUESTIONS.map(q=>q.topic)),new Set(Object.keys(CONTROL_TWO_TOPICS)));
+ for(const q of CONTROL_TWO_QUESTIONS){assert.equal(new Set(q.options).size,4);assert.ok(q.options[q.correct_index]);assert.ok(q.explanation.length>50);}
+ const answer=n=>CONTROL_TWO_QUESTIONS[n-1].options[CONTROL_TWO_QUESTIONS[n-1].correct_index];
+ for(const [n,want] of [[4,'0,0050 моль/(л·с)'],[6,'8'],[15,'0,20 моль/л'],[17,'90 г'],[22,'4s³'],[24,'11'],[30,'5 моль']])assert.equal(answer(n),want);
+});
+
+test('second control links each wrong or unanswered question to its own theory and hides keys in progress',()=>{
+ const key='chem-university-control-two:v1:learner',original=globalThis.localStorage;
+ const data=new Map();
+ globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const path='/universitet/agymdyk-bakylau/2';
+ const mount=(id='learner')=>createUniversityControl({state:{user:{id,role:'university_student'}},render:()=>{},shell:s=>s,store:{}});
+ try{
+  assert.match(mount().route(path),/30 сұрақ · 30 минут/);
+  const answers=CONTROL_TWO_QUESTIONS.map(q=>q.correct_index);
+  answers[0]=1;answers[23]=-1;
+  data.set(key,JSON.stringify({deadline:Date.now()+60000,answers,finished:false}));
+  const active=mount().route(path);
+  assert.equal((active.match(/data-control-two-answer=/g)||[]).length,120);
+  assert.doesNotMatch(active,/Дұрыс жауап:|control-two-topic-ph/);
+  data.set(key,JSON.stringify({deadline:Date.now()-1000,answers,finished:false}));
+  const finished=mount().route(path);
+  assert.match(finished,/Нәтиже: 28 \/ 30/);
+  assert.match(finished,/Сіздің жауабыңыз: Жауап берілмеген/);
+  for(const topic of ['bond','ph']){
+   assert.ok(finished.includes('href="#control-two-topic-'+topic+'"'));
+   assert.ok(finished.includes('id="control-two-topic-'+topic+'"'));
+  }
+  assert.doesNotMatch(finished,/id="control-two-topic-redox"/);
+  assert.equal(JSON.parse(data.get(key)).finished,true);
+  assert.doesNotMatch(mount('other').route(path),/Нәтиже: 28/);
+ }finally{if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;}
 });
