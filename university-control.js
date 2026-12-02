@@ -4,6 +4,104 @@ const CARD='/universitet/bilim-kartasy';
 const esc=(v='')=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
+
+const LECTURES='/universitet/teoriya';
+const slidoPath=path=>String(path??'').replace(/^\/himya-platforma(?=\/|$)/,'').replace(/\/$/,'');
+const isLecturePath=path=>path===LECTURES||path.startsWith(LECTURES+'/');
+const isSlidoKey=key=>/^(?:item|file):[a-z0-9_-]{1,100}$/i.test(key);
+const validQr=img=>typeof img==='string'&&img.length<=44000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(img);
+export function slidoJoiningLink(value){
+ if(typeof value!=='string'||value.length>512||/[\s\\\u0000-\u001f\u007f]/.test(value.trim()))return '';
+ try{const u=new URL(value.trim());if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
+  if(u.hostname==='app.sli.do'&&/^\/event\/[a-z\d-]+(?:\/|$)/i.test(u.pathname))return u.href;
+  if(['slido.com','www.slido.com','sli.do'].includes(u.hostname)&&u.pathname==='/'&&/^#\d[\d-]{2,15}$/.test(u.hash))return u.href;
+ }catch{}
+ return '';
+}
+export function lectureSlidoTargets(path,state){
+ if(!isLecturePath(path=slidoPath(path)))return [];
+ const items=(state.items||[]).filter(i=>i.is_published!==false&&isLecturePath(slidoPath(i.path)));
+ const current=items.find(i=>slidoPath(i.path)===path);if(!current)return [];
+ const candidates=path===LECTURES?items:[current];
+ const targets=new Map();
+ const add=(key,label,itemPath)=>{if(isSlidoKey(key)&&label)targets.set(key,{key,label,path:itemPath});};
+ for(const i of candidates){
+  const itemPath=slidoPath(i.path);
+  if(itemPath!==LECTURES)add('item:'+i.id,i.title,itemPath);
+  for(const resource of state.resources?.[i.id]||[]){
+   const title=resource.title||resource.filename;
+   if(!/силлабус|syllabus|оқу бағдарламасы/i.test([title,resource.filename].join(' '))&&(/дәріс|лекци|lecture/i.test([title,resource.filename].join(' '))||/\.pptx?$/i.test(resource.filename||''))){
+    add('file:'+resource.id,title,itemPath);
+   }
+  }
+ }
+ return [...targets.values()];
+}
+function bindLectureSlido(root,{store,state},pathname=globalThis.location?.pathname){
+ const path=slidoPath(pathname);if(!isLecturePath(path)||!state.user)return;
+ if(root.querySelector('[data-lecture-slido]'))return;
+ const targets=lectureSlidoTargets(path,state);if(!targets.length)return;
+ const sessions=state.settings?.lecture_slido||{};
+ const admin=state.user.role==='admin';
+ const configs=targets.map(t=>({...t,link:slidoJoiningLink(sessions[t.key]?.link),qr:validQr(sessions[t.key]?.qr)?sessions[t.key].qr:''})).filter(t=>t.link);
+ if(!admin&&!configs.length)return;
+ const main=root.querySelector('.lesson-main,.lms-curriculum,.course-layout')||root.querySelector('main')||root;
+ const content=document.createElement('section');
+ content.className='school-panel lecture-slido';
+ content.dataset.lectureSlido='';
+ content.innerHTML='<h2>Дәріске қатысу · Slido</h2><p>Сауалнамаға жауап беріңіз немесе дәріс бойынша сұрақ қойыңыз.</p><div data-slido-sessions></div>'+
+ (admin?'<details><summary>Әкімші: Slido сілтемесін баптау</summary><p>Slido-да сессия ашып, <b>Share → Copy joining link</b> арқылы қатысушы сілтемесін көшіріңіз. Қаласаңыз, сол мәзірден жүктеген QR-кодты да қосыңыз.</p>'+
+ '<form data-slido-form><p><label>Дәріс <select name="lecture">'+targets.map(t=>'<option value="'+esc(t.key)+'">'+esc(t.label)+'</option>').join('')+'</select></label></p>'+
+ '<p><label>Қатысушы сілтемесі <input name="link" type="url" maxlength="512" placeholder="https://app.sli.do/event/…"></label></p>'+
+ '<p><label>QR-код (PNG, міндетті емес) <input type="file" name="qr" accept="image/png,.png"></label></p>'+
+ '<button type="submit" class="primary-button">Сақтау</button> <button type="button" data-slido-clear>Сілтемені алып тастау</button><p role="status" data-slido-status></p></form></details>':'');
+ const sessionsBlock=content.querySelector('[data-slido-sessions]');
+ let currentSessions=sessions;
+ function draw(){
+  sessionsBlock.innerHTML=targets.map(t=>{
+   const saved=currentSessions[t.key],link=slidoJoiningLink(saved?.link);if(!link)return '';
+   return '<article class="school-review"><h3>'+esc(t.label)+'</h3><a class="secondary-button" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Slido-ға қатысу ↗</a>'+
+    (validQr(saved.qr)?'<details><summary>QR-кодты көрсету</summary><img alt="Осы дәрістің Slido қатысу QR-коды" width="300" height="300" style="max-width:100%;height:auto;background:#fff;padding:12px" src="'+esc(saved.qr)+'"></details>':'')+'</article>';
+  }).join('');
+  if(admin&&!sessionsBlock.innerHTML)sessionsBlock.innerHTML='<p>Қатысу сілтемесі әлі қосылмаған.</p>';
+ }
+ const anchor=main.querySelector('.resource-list,.lms-unit-list,.lesson-body');
+ if(anchor)anchor.before(content);else main.append(content);
+ draw();
+ if(!admin)return;
+ const form=content.querySelector('[data-slido-form]'),selector=form.elements.lecture,link=form.elements.link,file=form.elements.qr,msg=content.querySelector('[data-slido-status]');
+ function fill(){link.value=slidoJoiningLink(currentSessions[selector.value]?.link);file.value='';}
+ selector.addEventListener('change',()=>{fill();msg.textContent='';});fill();
+ async function save(clear=false){
+  const key=selector.value,newLink=clear?'':slidoJoiningLink(link.value);
+  if(!clear&&!newLink){msg.textContent='Slido-ның қатысушыға арналған сілтемесін енгізіңіз.';return;}
+  const uid=state.user.id;
+  const controls=[...form.elements];controls.forEach(el=>el.disabled=true);msg.textContent='Сақталуда…';
+  try{
+   const latest=await store.getSettings();if(state.user?.id!==uid||state.user.role!=='admin')return;
+   const all={...(latest.lecture_slido||{})};
+   if(clear){delete all[key];}
+   else{
+    const qrFile=file.files?.[0];
+    let qr=all[key]?.link===newLink&&validQr(all[key]?.qr)?all[key].qr:'';
+    if(qrFile){if(qrFile.size>32000)throw Error('QR-код 32 КБ-тан аспауы керек. Slido-дан жүктелген PNG файлын таңдаңыз.');
+     qr=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('QR-код оқылмады.'));reader.readAsDataURL(qrFile);});
+     if(!validQr(qr))throw Error('QR-кодты PNG форматында таңдаңыз.');
+    }
+    all[key]={link:newLink,...(qr?{qr}:{})};
+   }
+   if(state.user?.id!==uid||state.user.role!=='admin')return;
+   const saved=await store.saveSettings({...latest,lecture_slido:all});
+   if(state.user?.id!==uid)return;
+   if(!saved?.lecture_slido || (clear?Object.hasOwn(saved.lecture_slido,key):saved.lecture_slido[key]?.link!==newLink))throw Error('Баптау серверде сақталмады.');
+   state.settings={...state.settings,...saved};currentSessions=saved.lecture_slido;fill();draw();msg.textContent=clear?'Сілтеме алынып тасталды.':'Сақталды. Студенттерге қатысу батырмасы көрінеді.';
+  }catch(e){msg.textContent=e.message||'Сақтау орындалмады.';}
+  finally{controls.forEach(el=>el.disabled=false);}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();save();});
+ form.querySelector('[data-slido-clear]').addEventListener('click',()=>save(true));
+}
+
 const SECOND=BASE+'/2';
 const secondTopicId=id=>'control-two-topic-'+id;
 
@@ -196,7 +294,7 @@ export function createUniversityControl({store,state,render,shell}){
   list.append(link);
   }
  }
- function bind(root){clearInterval(timer);timer=null;second.bind(root);addExerciseLink(root);const host=root.querySelector('[data-university-control]');if(!host)return;syncOwner();
+ function bind(root){clearInterval(timer);timer=null;second.bind(root);addExerciseLink(root);bindLectureSlido(root,{store,state});const host=root.querySelector('[data-university-control]');if(!host)return;syncOwner();
  host.querySelector('[data-card-user]')?.addEventListener('change',e=>{cardUser=e.target.value;render();});
  host.querySelectorAll('[data-card-open]').forEach(b=>b.addEventListener('click',()=>{cardUser=b.dataset.cardOpen;render();}));
  host.querySelector('[data-control-start]')?.addEventListener('click',()=>start(false));host.querySelector('[data-control-restart]')?.addEventListener('click',()=>start(true));
