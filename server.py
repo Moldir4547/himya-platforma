@@ -823,6 +823,28 @@ class SpaHandler(SimpleHTTPRequestHandler):
             if data.get(key) in allowed: settings[key] = data[key]
         settings["visual_effects"] = bool(data.get("visual_effects", True))
         settings["interface_version"] = 2
+        sessions = data.get("lecture_slido", {})
+        cleaned = {}
+        if isinstance(sessions, dict):
+            for key, entry in list(sessions.items())[:100]:
+                if not re.fullmatch(r"(?:item|file):[A-Za-z0-9_-]{1,100}", key) or not isinstance(entry, dict):
+                    continue
+                link = entry.get("link", "")
+                if not isinstance(link, str) or len(link) > 512 or re.search(r"[\\\s\x00-\x1f\x7f]", link):
+                    continue
+                try:
+                    url = urlparse(link)
+                    accepted = (url.netloc == "app.sli.do" and re.match(r"/event/[A-Za-z0-9-]+(?:/|$)", url.path)
+                                or url.netloc in ("slido.com", "www.slido.com", "sli.do") and url.path == "/" and re.fullmatch(r"[0-9][0-9-]{2,15}", url.fragment))
+                    if url.scheme != "https" or not accepted:
+                        continue
+                except ValueError:
+                    continue
+                cleaned[key] = {"link": link}
+                qr = entry.get("qr")
+                if isinstance(qr, str) and len(qr) <= 44000 and re.fullmatch(r"data:image/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}", qr):
+                    cleaned[key]["qr"] = qr
+        settings["lecture_slido"] = cleaned
         return settings
 
     def handle_api(self, method):

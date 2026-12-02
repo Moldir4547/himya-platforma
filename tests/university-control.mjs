@@ -1,4 +1,4 @@
-import {knowledgeCardData,createUniversityControl} from '../university-control.js';
+import {knowledgeCardData,createUniversityControl,slidoJoiningLink,lectureSlidoTargets} from '../university-control.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -68,4 +68,16 @@ test('second control links each wrong or unanswered question to its own theory a
   assert.equal(JSON.parse(data.get(key)).finished,true);
   assert.doesNotMatch(mount('other').route(path),/Нәтиже: 28/);
  }finally{if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;}
+});
+
+test('lecture Slido accepts participant links and rejects administration or lookalike URLs',()=>{
+ for(const href of ['https://app.sli.do/event/abc123','https://app.sli.do/event/abc-123/live/questions','https://www.slido.com/#123456'])assert.equal(slidoJoiningLink(href),href);
+ for(const href of ['https://app.sli.do/admin/event/abc','http://app.sli.do/event/abc','https://app.sli.do.evil.test/event/abc','https://other@app.sli.do/event/abc','https://app.sli.do/event/abc\\fake','javascript:alert(1)'])assert.equal(slidoJoiningLink(href),'',href);
+});
+test('Slido configuration targets only published university lectures and attached lecture slides',()=>{
+ const path='/universitet/teoriya';
+ const state={items:[{id:'u',path,title:'Дәрістер'},{id:'one',path:path+'/one',title:'Химиялық байланыс'},{id:'private',path:path+'/private',is_published:false},{id:'lab',path:'/universitet/ozin-ozi-daiyndau',title:'Зертхана'}],resources:{u:[{id:'slide',filename:'Дәріс 2.pptx'},{id:'syllabus',filename:'Силлабус.pptx'}]}};
+ assert.deepEqual(lectureSlidoTargets('/himya-platforma'+path+'/',state).map(t=>t.key),['file:slide','item:one']);
+ assert.deepEqual(lectureSlidoTargets(path+'/one',state).map(t=>t.key),['item:one']);
+ assert.deepEqual(lectureSlidoTargets('/universitet/ozin-ozi-daiyndau',state),[]);
 });
