@@ -1,4 +1,4 @@
-import {knowledgeCardData,createUniversityControl,slidoJoiningLink,lectureSlidoTargets} from '../university-control.js';
+import {knowledgeCardData,createUniversityControl,slidoJoiningLink,lectureSlidoTargets,LECTURE_SLIDO_POLLS,lecturePollForTitle} from '../university-control.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -80,4 +80,17 @@ test('Slido configuration targets only published university lectures and attache
  assert.deepEqual(lectureSlidoTargets('/himya-platforma'+path+'/',state).map(t=>t.key),['file:slide','item:one']);
  assert.deepEqual(lectureSlidoTargets(path+'/one',state).map(t=>t.key),['item:one']);
  assert.deepEqual(lectureSlidoTargets('/universitet/ozin-ozi-daiyndau',state),[]);
+});
+
+test('all 15 numbered lectures have two valid poll questions and one open prompt',()=>{
+ assert.equal(LECTURE_SLIDO_POLLS.length,15);
+ for(const [i,p] of LECTURE_SLIDO_POLLS.entries()){
+  assert.equal(lecturePollForTitle('Дәріс №'+(i+1)+(i===8?' ':' . ')+p[0]),p);
+  for(const [question,choices,correct] of [[p[1],p[2],p[3]],[p[4],p[5],p[6]]]){
+   assert.ok(question.endsWith('?')||question.endsWith('.'));assert.equal(new Set(choices).size,3);assert.ok(choices[correct]);
+  }
+  assert.ok(p[7].endsWith('?'));
+ }
+ assert.equal(lecturePollForTitle('Дәріс №16. Жалғасы'),null);
+ assert.equal(lecturePollForTitle('Силлабус'),null);
 });

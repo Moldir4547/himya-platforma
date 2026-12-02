@@ -18,6 +18,286 @@ export function slidoJoiningLink(value){
  }catch{}
  return '';
 }
+export const LECTURE_SLIDO_POLLS=[
+ [
+  "Химия және бейорганикалық қосылыстар",
+  "Zn(OH)₂ қай класқа жатады?",
+  [
+   "Амфотерлі гидроксид",
+   "Қышқылдық оксид",
+   "Орта тұз"
+  ],
+  0,
+  "CaO + H₂O реакциясының өнімі қандай?",
+  [
+   "CaCO₃",
+   "Ca(OH)₂",
+   "CaH₂"
+  ],
+  1,
+  "Оксид пен гидроксидті ажыратуда қай мысал түсініксіз болды?"
+ ],
+ [
+  "Атом-молекулалық ілім және химия заңдары",
+  "0,50 моль O₂ құрамында неше моль оттек атомы бар?",
+  [
+   "0,25 моль",
+   "0,50 моль",
+   "1,00 моль"
+  ],
+  2,
+  "Химиялық реакция кезінде атомдармен не болады?",
+  [
+   "Қайта топтасады",
+   "Бір элементтен екінші элементке айналады",
+   "Саны міндетті түрде азаяды"
+  ],
+  0,
+  "Масса сақталу заңын қандай тәжірибемен көрсетер едіңіз?"
+ ],
+ [
+  "Эквивалент және эквивалент заңы",
+  "H₂SO₄ толық бейтараптанғанда эквиваленттік молярлық массасы қандай? M = 98 г/моль.",
+  [
+   "98 г/моль-экв",
+   "24,5 г/моль-экв",
+   "49 г/моль-экв"
+  ],
+  2,
+  "H₃PO₄ → NaH₂PO₄ түрленуінде бір молекула неше протон береді?",
+  [
+   "1",
+   "2",
+   "3"
+  ],
+  0,
+  "Эквивалент санының реакцияға тәуелді болуын қай мысалмен түсіндіресіз?"
+ ],
+ [
+  "Атом құрылысы",
+  "²³₁₁Na атомында неше нейтрон бар?",
+  [
+   "11",
+   "12",
+   "23"
+  ],
+  1,
+  "Mg²⁺ ионында неше электрон бар? Z(Mg) = 12.",
+  [
+   "10",
+   "12",
+   "14"
+  ],
+  0,
+  "Изотоп пен ионның айырмасын бір сөйлеммен қалай түсіндірер едіңіз?"
+ ],
+ [
+  "Атом құрылысының кванттық моделі",
+  "Бір p-деңгейшеде қанша орбиталь бар?",
+  [
+   "1",
+   "3",
+   "6"
+  ],
+  1,
+  "Бір орбитальдағы екі электронның спиндері қандай болуы тиіс?",
+  [
+   "Қарама-қарсы",
+   "Бірдей",
+   "Спиндері болмайды"
+  ],
+  0,
+  "Орбиталь мен электрон траекториясын ажыратуда не қиын болды?"
+ ],
+ [
+  "Периодтық жүйе және периодтық заң",
+  "3-периодта Na-дан Cl-ға қарай атом радиусы жалпы қалай өзгереді?",
+  [
+   "Ұлғаяды",
+   "Тұрақты қалады",
+   "Кішірейеді"
+  ],
+  2,
+  "[Ne]3s²3p⁵ конфигурациясы қай топқа сәйкес?",
+  [
+   "15",
+   "17",
+   "18"
+  ],
+  1,
+  "Периодтық жүйеден элемент қасиетін болжауда қай ереже көмектесті?"
+ ],
+ [
+  "Химиялық байланыс және валенттік байланыс әдісі",
+  "CH₄ молекуласында көміртектің гибридтенуі қандай?",
+  [
+   "sp",
+   "sp²",
+   "sp³"
+  ],
+  2,
+  "Этендегі C=C қос байланысы неден тұрады?",
+  [
+   "Екі σ",
+   "Бір σ және бір π",
+   "Екі π"
+  ],
+  1,
+  "CO₂ мен H₂O молекулаларының пішіндері неге әртүрлі?"
+ ],
+ [
+  "Молекулалық орбитальдар әдісі",
+  "Байланыстырушы орбитальдарда 8, босаңдатушыда 4 электрон болса, байланыс реті неге тең?",
+  [
+   "2",
+   "4",
+   "6"
+  ],
+  0,
+  "O₂ молекуласы неге парамагнитті?",
+  [
+   "Барлық электроны жұптасқан",
+   "Иондарға ыдырайды",
+   "Екі дара электроны бар"
+  ],
+  2,
+  "МО әдісі Льюис сызбасы түсіндіре алмайтын қандай қасиетті көрсетеді?"
+ ],
+ [
+  "Химиялық процестердің энергетикасы мен бағыты",
+  "Тұрақты температура мен қысымда процесс өздігінен жүруі үшін реакцияның ΔG мәні қандай болуы керек?",
+  [
+   "ΔG > 0",
+   "ΔG < 0",
+   "ΔG = 0"
+  ],
+  1,
+  "Экзотермиялық реакцияның энтальпия өзгерісі қандай?",
+  [
+   "ΔH < 0",
+   "ΔH > 0",
+   "ΔH міндетті түрде 0"
+  ],
+  0,
+  "«Өздігінен жүреді» және «тез жүреді» деген тұжырымдардың айырмасы неде?"
+ ],
+ [
+  "Химиялық реакциялар кинетикасы",
+  "γ = 2 болса, температура 20 °C-қа артқанда жылдамдық жуықтап неше есе өседі?",
+  [
+   "2",
+   "4",
+   "8"
+  ],
+  1,
+  "Тұрақты температурада катализатор тепе-теңдік константасын қалай өзгертеді?",
+  [
+   "Арттырады",
+   "Кемітеді",
+   "Өзгертпейді"
+  ],
+  2,
+  "Реакцияны жылдамдату мен тепе-теңдікті ығыстырудың айырмасы неде?"
+ ],
+ [
+  "Ерітінділер және ерігіштік",
+  "20 г тұз 180 г суда еріді. Тұздың массалық үлесі қандай?",
+  [
+   "10%",
+   "11,1%",
+   "20%"
+  ],
+  0,
+  "Ерігіштік 30 г/100 г су болса, 200 г суда ең көбі қанша тұз ериді?",
+  [
+   "15 г",
+   "30 г",
+   "60 г"
+  ],
+  2,
+  "Қаныққан ерітінді мен концентрлі ерітінді неліктен бір ұғым емес?"
+ ],
+ [
+  "Электролиттік диссоциация теориясы",
+  "AlCl₃ диссоциацияланғанда бір Al³⁺ ионына неше Cl⁻ ионы сәйкес?",
+  [
+   "1",
+   "2",
+   "3"
+  ],
+  2,
+  "AgNO₃ пен NaCl ерітінділерін араластырғанда қай иондар тұнба түзеді?",
+  [
+   "Ag⁺ және Cl⁻",
+   "Na⁺ және NO₃⁻",
+   "Ag⁺ және Na⁺"
+  ],
+  0,
+  "Қысқартылған иондық теңдеу жазғанда қай қадам қиын болды?"
+ ],
+ [
+  "Судың электролиттік диссоциациясы",
+  "25 °C-та [H₃O⁺] = 10⁻³ моль/л болса, pH қандай?",
+  [
+   "3",
+   "7",
+   "11"
+  ],
+  0,
+  "Натрий ацетатының сулы ерітіндісінің ортасы қандай?",
+  [
+   "Қышқылдық",
+   "Бейтарап",
+   "Негіздік"
+  ],
+  2,
+  "pH пен тұздар гидролизінің байланысында қай тұс түсініксіз қалды?"
+ ],
+ [
+  "Кешенді қосылыстар",
+  "[Cu(NH₃)₄]²⁺ кешенінде координациялық сан қандай?",
+  [
+   "2",
+   "4",
+   "6"
+  ],
+  1,
+  "[Fe(CN)₆]⁴⁻ ионында темірдің тотығу дәрежесі қандай?",
+  [
+   "+2",
+   "+3",
+   "−4"
+  ],
+  0,
+  "Координациялық санды кешен ионының зарядынан қалай ажыратасыз?"
+ ],
+ [
+  "Тотығу-тотықсыздану реакциялары",
+  "Zn + Cu²⁺ → Zn²⁺ + Cu реакциясындағы тотықтырғыш қайсы?",
+  [
+   "Zn",
+   "Cu²⁺",
+   "Zn²⁺"
+  ],
+  1,
+  "MnO₄⁻ қышқыл ортада Mn²⁺-ге айналғанда неше электрон қабылдайды?",
+  [
+   "2",
+   "3",
+   "5"
+  ],
+  2,
+  "Электрондық баланс құруда қай қадамға тағы бір мысал керек?"
+ ]
+];
+export function lecturePollForTitle(title){
+ const match=String(title??'').match(/^\s*(?:дәріс|лекция|lecture)\s*(?:№|#)?\s*(\d+)(?=$|[\s.,:;_-])/iu);
+ return match?LECTURE_SLIDO_POLLS[Number(match[1])-1]??null:null;
+}
+function lecturePollText(p){
+ return [[p[1],...p[2], 'Дұрыс жауап: '+p[2][p[3]]],[p[4],...p[5], 'Дұрыс жауап: '+p[5][p[6]]],['Ашық сұрақ: '+p[7]]].map(lines=>lines.join('\n')).join('\n\n');
+}
+
 export function lectureSlidoTargets(path,state){
  if(!isLecturePath(path=slidoPath(path)))return [];
  const items=(state.items||[]).filter(i=>i.is_published!==false&&isLecturePath(slidoPath(i.path)));
@@ -54,7 +334,7 @@ function bindLectureSlido(root,{store,state},pathname=globalThis.location?.pathn
  '<form data-slido-form><p><label>Дәріс <select name="lecture">'+targets.map(t=>'<option value="'+esc(t.key)+'">'+esc(t.label)+'</option>').join('')+'</select></label></p>'+
  '<p><label>Қатысушы сілтемесі <input name="link" type="url" maxlength="512" placeholder="https://app.sli.do/event/…"></label></p>'+
  '<p><label>QR-код (PNG, міндетті емес) <input type="file" name="qr" accept="image/png,.png"></label></p>'+
- '<button type="submit" class="primary-button">Сақтау</button> <button type="button" data-slido-clear>Сілтемені алып тастау</button><p role="status" data-slido-status></p></form></details>':'');
+ '<button type="submit" class="primary-button">Сақтау</button> <button type="button" data-slido-clear>Сілтемені алып тастау</button><p role="status" data-slido-status></p></form><section data-lecture-poll-bank hidden><h3>Slido-ға арналған дайын сұрақтар</h3><p>Алғашқы екі сұрақты «Multiple choice», соңғысын «Open text» ретінде қосуға болады. Дұрыс жауапты дауыс беру біткен соң талқылаңыз.</p><div data-lecture-poll-questions></div><button type="button" data-copy-lecture-poll>Сұрақтарды көшіру</button><p role="status" data-copy-lecture-status></p></section></details>':'');
  const sessionsBlock=content.querySelector('[data-slido-sessions]');
  let currentSessions=sessions;
  function draw(){
@@ -70,7 +350,19 @@ function bindLectureSlido(root,{store,state},pathname=globalThis.location?.pathn
  draw();
  if(!admin)return;
  const form=content.querySelector('[data-slido-form]'),selector=form.elements.lecture,link=form.elements.link,file=form.elements.qr,msg=content.querySelector('[data-slido-status]');
- function fill(){link.value=slidoJoiningLink(currentSessions[selector.value]?.link);file.value='';}
+ const pollBox=content.querySelector('[data-lecture-poll-bank]'),pollQuestions=pollBox.querySelector('[data-lecture-poll-questions]'),pollStatus=pollBox.querySelector('[data-copy-lecture-status]');
+ const currentPoll=()=>lecturePollForTitle(targets.find(t=>t.key===selector.value)?.label);
+ function fill(){
+  link.value=slidoJoiningLink(currentSessions[selector.value]?.link);file.value='';pollStatus.textContent='';
+  const p=currentPoll();pollBox.hidden=!p;
+  const item=(q,options,correct)=>'<li><b>'+esc(q)+'</b><ul>'+options.map(option=>'<li>'+esc(option)+'</li>').join('')+'</ul><p>Дұрыс жауап: '+esc(options[correct])+'</p></li>';
+  if(p)pollQuestions.innerHTML='<ol>'+item(p[1],p[2],p[3])+item(p[4],p[5],p[6])+'<li><b>Ашық сұрақ:</b> '+esc(p[7])+'</li></ol>';
+ }
+ pollBox.querySelector('[data-copy-lecture-poll]').addEventListener('click',async()=>{
+  const p=currentPoll();if(!p)return;
+  try{await navigator.clipboard.writeText(lecturePollText(p));pollStatus.textContent='Көшірілді.';}
+  catch{pollStatus.textContent='Автоматты көшіру қолжетімсіз. Мәтінді белгілеп көшіріңіз.';}
+ });
  selector.addEventListener('change',()=>{fill();msg.textContent='';});fill();
  async function save(clear=false){
   const key=selector.value,newLink=clear?'':slidoJoiningLink(link.value);
