@@ -1,7 +1,76 @@
-import {CONTROL_QUESTIONS,CONTROL_TOPICS,remainingSeconds,reviewControl} from './university-control-data.js';
+import {CONTROL_QUESTIONS,CONTROL_TOPICS,remainingSeconds,reviewControl,CONTROL_DURATION_SECONDS,CONTROL_TWO_TOPICS,CONTROL_TWO_QUESTIONS} from './university-control-data.js';
 const BASE='/universitet/agymdyk-bakylau';
 const CARD='/universitet/bilim-kartasy';
 const esc=(v='')=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+
+const SECOND=BASE+'/2';
+const secondTopicId=id=>'control-two-topic-'+id;
+
+export function controlTwoResult(answers){
+ const entries=reviewControl(CONTROL_TWO_QUESTIONS,answers);
+ return {entries,score:entries.filter(q=>q.correct).length};
+}
+
+function createSecondControl({state,render}){
+ const questions=CONTROL_TWO_QUESTIONS, total=questions.length;
+ let owner, attempt, timer, storageFailed=false;
+ const preview=()=>state.user?.role==='admin';
+ const key=()=> 'chem-university-control-two:v1:'+owner;
+ function load(){
+  const id=state.user?.id;
+  if(id===owner)return;
+  owner=id;attempt=null;storageFailed=false;
+  if(!id||preview())return;
+  try{
+   const saved=JSON.parse(localStorage.getItem(key()));
+   if(saved&&Number.isFinite(saved.deadline)&&Array.isArray(saved.answers)&&saved.answers.length===total&&saved.answers.every(x=>Number.isInteger(x)&&x>=-1&&x<4))attempt=saved;
+  }catch{storageFailed=true;}
+ }
+ function persist(){
+  if(preview())return;
+  try{localStorage.setItem(key(),JSON.stringify(attempt));storageFailed=false;}catch{storageFailed=true;}
+ }
+ function finish(){if(!attempt||attempt.finished)return;attempt.finished=true;attempt.lastScore=controlTwoResult(attempt.answers).score;persist();}
+ function remaining(){return remainingSeconds(attempt.deadline);}
+ function start(){if(attempt&&!attempt.finished)return;attempt={deadline:Date.now()+CONTROL_DURATION_SECONDS*1000,answers:Array(total).fill(-1),finished:false,lastScore:attempt?.lastScore??null};persist();render();}
+ function score(){load();if(preview())return null;return attempt?.finished?controlTwoResult(attempt.answers).score:attempt?.lastScore??null;}
+ function formatTime(left){return Math.floor(left/60)+':'+String(left%60).padStart(2,'0');}
+ function view(){
+  load();
+  if(attempt&&!attempt.finished&&remaining()===0)finish();
+  const intro='<h1>2-ағымдық бақылау</h1><p>30 сұрақ · 30 минут · әр дұрыс жауапқа 1 балл.</p>';
+  const notice=preview()?'<p>Әкімші режимі: нәтиже сақталмайды.</p>':storageFailed?'<p role="alert">Бұл браузер нәтижені сақтай алмады. Бетті жаппай аяқтаңыз.</p>':'<p>Талпыныс пен нәтиже осы браузерде сақталады.</p>';
+  if(!attempt)return intro+'<section class="school-panel"><h2>Бақылау тақырыптары</h2><ul>'+Object.entries(CONTROL_TWO_TOPICS).map(([id,[title]])=>'<li>'+esc(title)+' · '+questions.filter(q=>q.topic===id).length+' сұрақ</li>').join('')+'</ul><p>Уақыт батырманы басқанда басталады. Аяқтаған соң қате және бос жауаптарға түсіндірме беріледі.</p>'+notice+'<button type="button" class="primary-button" data-control-two-start>Бақылауды бастау</button></section>';
+  if(!attempt.finished)return intro+'<section class="school-panel"><div class="control-clock"><strong>Қалған уақыт: <span role="timer" data-control-two-clock>'+formatTime(remaining())+'</span></strong><span data-control-two-count>'+attempt.answers.filter(a=>a>=0).length+' / '+total+' жауап</span></div>'+notice+'<form data-control-two-form>'+questions.map((q,i)=>'<fieldset class="school-question"><legend>'+(i+1)+'. '+esc(q.question)+'</legend>'+q.options.map((o,j)=>'<label class="school-option"><input type="radio" name="'+q.id+'" data-control-two-answer="'+i+'" value="'+j+'" '+(attempt.answers[i]===j?'checked':'')+'>'+esc(o)+'</label>').join('')+'</fieldset>').join('')+'<p>Аяқтаған соң жауаптар өзгертілмейді.</p><button type="submit" class="primary-button">Бақылауды аяқтау</button></form></section>';
+  const result=controlTwoResult(attempt.answers),missed=result.entries.map((q,i)=>({...q,number:i+1})).filter(q=>!q.correct);
+  const topics=[...new Set(missed.map(q=>q.topic))];
+  return intro+'<section class="school-panel"><h2>Нәтиже: '+result.score+' / '+total+'</h2><p>'+Math.round(result.score/total*100)+'%</p>'+notice+'<h3>Қатемен жұмыс</h3>'+
+   (missed.length?'<p>'+missed.length+' қате немесе бос жауап. Қайталау үшін тиісті тақырыпқа өтіңіз.</p>':'<p>Жарайсыз, барлық жауап дұрыс!</p>')+
+   missed.map(q=>'<details class="school-review" open><summary>'+q.number+'. '+esc(q.question)+'</summary><p>Сіздің жауабыңыз: '+esc(q.options[q.answer]??'Жауап берілмеген')+'</p><p><strong>Дұрыс жауап: '+esc(q.options[q.correct_index])+'</strong></p><p>'+esc(q.explanation)+'</p><a data-control-two-topic href="#'+secondTopicId(q.topic)+'">Қайталау: '+esc(CONTROL_TWO_TOPICS[q.topic][0])+' →</a></details>').join('')+
+   (topics.length?'<h3>Қайталауға арналған теория</h3>'+topics.map(id=>{const [title,body]=CONTROL_TWO_TOPICS[id];return '<section class="school-review" tabindex="-1" id="'+secondTopicId(id)+'"><h4>'+esc(title)+'</h4><p>'+esc(body)+'</p></section>';}).join(''):'')+
+   '<p><button type="button" class="primary-button" data-control-two-start>Қайта орындау · жаңа 30 минут</button></p></section>';
+ }
+ function bind(root){
+  clearInterval(timer);timer=null;
+  if(!state.user){load();return;}
+  const form=root.querySelector('[data-control-two-form]'),clock=root.querySelector('[data-control-two-clock]');
+  root.querySelector('[data-control-two-start]')?.addEventListener('click',start);
+  root.querySelectorAll('[data-control-two-topic]').forEach(link=>link.addEventListener('click',event=>{
+   const target=root.querySelector(link.getAttribute('href'));if(!target)return;
+   event.preventDefault();event.stopPropagation();target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
+  }));
+  form?.addEventListener('change',event=>{
+   if(!attempt||attempt.finished||!event.target.matches('[data-control-two-answer]'))return;
+   if(remaining()===0){finish();render();return;}
+   attempt.answers[Number(event.target.dataset.controlTwoAnswer)]=Number(event.target.value);persist();
+   root.querySelector('[data-control-two-count]').textContent=attempt.answers.filter(a=>a>=0).length+' / '+total+' жауап';
+  });
+  form?.addEventListener('submit',event=>{event.preventDefault();finish();render();});
+  if(clock){const tick=()=>{if(!attempt||attempt.finished)return;const left=remaining();clock.textContent=formatTime(left);if(left===0){finish();render();}};timer=setInterval(tick,1000);tick();}
+ }
+ return {view,bind,score};
+}
 
 export function knowledgeCardData(state, history=[], userId=state.user?.id){
  const items=new Map((state.items||[]).filter(i=>i.area==='university').map(i=>[i.id,i]));
@@ -23,6 +92,7 @@ export function knowledgeCardData(state, history=[], userId=state.user?.id){
 }
 
 export function createUniversityControl({store,state,render,shell}){
+ const second=createSecondControl({state,render});
  let owner=null,attempt=null,draft=[],historyRows=[],loaded=false,loading=false,error='',status='',busy=false,offset=0,queue=Promise.resolve(),timer=null,finishing=false,expiredSent=false,cardUser='';
  function reset(){owner=state.user?.id;attempt=null;draft=[];historyRows=[];loaded=false;loading=false;error='';status='';busy=false;finishing=false;expiredSent=false;offset=0;cardUser='';}
  function syncOwner(){if(owner!==state.user?.id)reset();}
@@ -86,7 +156,7 @@ export function createUniversityControl({store,state,render,shell}){
   if(admin)html+='<h2 class="knowledge-student-name">'+esc(names.get(userId)||'Білім алушы')+'</h2>';
   html+='<div class="knowledge-summary"><article><span>Аяқталған талпыныс</span><strong>'+d.finished.length+'</strong></article><article><span>Соңғы нәтиже</span><strong>'+(d.latest?d.latest.score+' / 30':'—')+'</strong></article><article><span>Ең жақсы нәтиже</span><strong>'+(d.best!==null?d.best+' / 30':'—')+'</strong></article></div>';
   html+='<nav class="school-grades" aria-label="Білім картасының бөлімдері"><a href="#card-controls">Бақылаулар</a><a href="#card-lectures">Дәрістер</a><a href="#card-labs">Зертханалар</a><a href="#card-history">Талпыныстар тарихы</a></nav>';
-  html+='<section class="knowledge-section" id="card-controls"><h2>1. Ағымдық бақылаулар</h2><div class="knowledge-controls"><article><h3>1-ағымдық бақылау</h3><p>'+(d.latest?'Соңғы нәтиже: <strong>'+d.latest.score+' / 30</strong>':d.attempts.some(a=>!a.finished_at)?'Басталған · аяқталмаған':'Әлі тапсырылмаған')+'</p><p>30 сұрақ · 30 минут</p><a href="'+BASE+'/1">'+(admin?'Бақылауды қарау':d.attempts.some(a=>!a.finished_at)?'Жалғастыру →':'Бақылауды ашу →')+'</a></article><article><h3>2-ағымдық бақылау</h3><p>Дайындалуда</p></article></div></section>';
+  html+='<section class="knowledge-section" id="card-controls"><h2>1. Ағымдық бақылаулар</h2><div class="knowledge-controls"><article><h3>1-ағымдық бақылау</h3><p>'+(d.latest?'Соңғы нәтиже: <strong>'+d.latest.score+' / 30</strong>':d.attempts.some(a=>!a.finished_at)?'Басталған · аяқталмаған':'Әлі тапсырылмаған')+'</p><p>30 сұрақ · 30 минут</p><a href="'+BASE+'/1">'+(admin?'Бақылауды қарау':d.attempts.some(a=>!a.finished_at)?'Жалғастыру →':'Бақылауды ашу →')+'</a></article><article><h3>2-ағымдық бақылау</h3><p>'+(!admin&&second.score()!==null?'Осы браузердегі нәтиже: <strong>'+second.score()+' / 30</strong>':'30 сұрақ · 30 минут')+'</p><a href="'+SECOND+'">Бақылауды ашу →</a></article></div></section>';
   html+='<div id="card-lectures">'+readingGroup('2. Дәрістер',d.groups.lectures)+'</div><div id="card-labs">'+readingGroup('3. Зертханалық сабақтар',d.groups.labs)+'</div>';
   if(d.groups.materials.length)html+='<details class="knowledge-section"><summary>Қосымша материалдар және силлабус</summary>'+readingGroup('Қосымша материалдар',d.groups.materials)+'</details>';
   html+='<section class="knowledge-section" id="card-history"><h2>4. Талпыныстар тарихы</h2><p>Жаңадан ескіге қарай. Жауаптар мен түсіндірмелерді ашып қараңыз.</p>'+(d.attempts.length?d.attempts.map((a,i)=>'<details class="school-review knowledge-attempt"><summary>Талпыныс '+(d.attempts.length-i)+' · '+(a.finished_at?a.score+' / 30':'Аяқталмаған')+' · '+esc(new Date(a.started_at).toLocaleString('kk-KZ'))+'</summary>'+(a.finished_at?review(a,true):'<p>Бұл талпыныс әлі аяқталмаған.</p>'+(admin?'':'<a href="'+BASE+'/1">Бақылауды жалғастыру →</a>'))+'</details>').join(''):'<p class="knowledge-empty">Әлі талпыныс жоқ.</p>')+'</section>';
@@ -94,10 +164,10 @@ export function createUniversityControl({store,state,render,shell}){
  }
  function route(path){syncOwner();if(![BASE,BASE+'/1',BASE+'/2',CARD].includes(path))return null;
  if(!state.user)return shell('<section class="school-path"><h1>Ағымдық бақылау</h1><p>Бақылауды орындап, нәтижені сақтау үшін кіріңіз.</p><a href="/login">Жүйеге кіру →</a></section>');
- let content='';if(path===CARD)content=card();else if(path===BASE)content='<h1>Ағымдық бақылау</h1><div class="school-cards"><a class="school-card" href="'+BASE+'/1"><h2>1-ағымдық бақылау</h2><p>Дәрістер мен зертханалар · 30 сұрақ · 30 минут</p><b>Бақылауды ашу →</b></a><a class="school-card" href="'+BASE+'/2"><h2>2-ағымдық бақылау</h2><p>Дайындалуда</p></a><a class="school-card" href="'+missionsHref+'"><h2>Жалпы химия миссиялары</h2><p>Университет деңгейі · 4 бағыт, 20 тапсырма · оқулықтағы беттер мен түсіндірмелер</p><b>Миссияларды ашу →</b></a><a class="school-card" href="'+exercisesHref+'"><h2>Есептер мен жаттығулар</h2><p>БӨЖ және БӨОЖ · талданған үлгілер, жұмыс тақтасы және кітап тапсырмалары</p><b>Есептерді ашу →</b></a></div>';
- else if(path===BASE+'/2')content='<section class="school-panel"><h1>2-ағымдық бақылау</h1><p>Дайындалуда. Тақырыптары мен тапсырмалары кейін қосылады.</p></section>';
+ let content='';if(path===CARD)content=card();else if(path===BASE)content='<h1>Ағымдық бақылау</h1><div class="school-cards"><a class="school-card" href="'+BASE+'/1"><h2>1-ағымдық бақылау</h2><p>Дәрістер мен зертханалар · 30 сұрақ · 30 минут</p><b>Бақылауды ашу →</b></a><a class="school-card" href="'+BASE+'/2"><h2>2-ағымдық бақылау</h2><p>30 сұрақ · 30 минут · Қатемен жұмыс және қысқа теория</p><b>Бақылауды ашу →</b></a><a class="school-card" href="'+missionsHref+'"><h2>Жалпы химия миссиялары</h2><p>Университет деңгейі · 4 бағыт, 20 тапсырма · оқулықтағы беттер мен түсіндірмелер</p><b>Миссияларды ашу →</b></a><a class="school-card" href="'+exercisesHref+'"><h2>Есептер мен жаттығулар</h2><p>БӨЖ және БӨОЖ · талданған үлгілер, жұмыс тақтасы және кітап тапсырмалары</p><b>Есептерді ашу →</b></a></div>';
+ else if(path===SECOND)content=second.view();
  else {if(state.user.role!=='admin')load();content='<h1>1-ағымдық бақылау</h1>'+(state.user.role==='admin'?'<p>Әкімші режимі: алдын ала көру, жеке нәтиже сақталмайды.</p>':'')+(!loaded&&state.user.role!=='admin'?'<p>Талпыныс жүктелуде…</p>':!attempt?intro():attempt.finished_at?review(attempt)+'<p><button data-control-restart>Қайта орындау · жаңа 30 минут</button></p>':active());}
- return shell('<div class="school-path" data-university-control><a href="/universitet">← Университет модулі</a>'+navigation()+content+'<p role="status" data-control-status>'+esc(path===CARD?'':status)+'</p><p role="alert">'+esc(error)+'</p>'+(error&&!loaded?'<button data-control-load>Қайта жүктеу</button>':'')+(path===CARD?'':'<p class="school-source">Дерек: университеттің №1–6 дәрістері; эквивалент пен газдың молярлық массасын анықтау зертханалары; Ж.Ә. Шоқыбаев, Д.Ә. Қаражанова, М.А. Оразбаева, «Бейорганикалық химияның теориялық негіздері және элементтер химиясы практикумы», 2013. Сұрақтар платформа үшін қайта құрастырылды.</p>')+'</div>');}
+ return shell('<div class="school-path" data-university-control><a href="/universitet">← Университет модулі</a>'+navigation()+content+'<p role="status" data-control-status>'+esc(path===CARD||path===SECOND?'':status)+'</p><p role="alert">'+esc(path===SECOND?'':error)+'</p>'+(path!==SECOND&&error&&!loaded?'<button data-control-load>Қайта жүктеу</button>':'')+(path!==BASE+'/1'?'':'<p class="school-source">Дерек: университеттің №1–6 дәрістері; эквивалент пен газдың молярлық массасын анықтау зертханалары; Ж.Ә. Шоқыбаев, Д.Ә. Қаражанова, М.А. Оразбаева, «Бейорганикалық химияның теориялық негіздері және элементтер химиясы практикумы», 2013. Сұрақтар платформа үшін қайта құрастырылды.</p>')+'</div>');}
  function addExerciseLink(root){
   if(!/\/universitet\/?$/.test(location.pathname))return;
   const list=root.querySelector('.lms-curriculum .lms-unit-list');
@@ -126,7 +196,7 @@ export function createUniversityControl({store,state,render,shell}){
   list.append(link);
   }
  }
- function bind(root){clearInterval(timer);timer=null;addExerciseLink(root);const host=root.querySelector('[data-university-control]');if(!host)return;syncOwner();
+ function bind(root){clearInterval(timer);timer=null;second.bind(root);addExerciseLink(root);const host=root.querySelector('[data-university-control]');if(!host)return;syncOwner();
  host.querySelector('[data-card-user]')?.addEventListener('change',e=>{cardUser=e.target.value;render();});
  host.querySelectorAll('[data-card-open]').forEach(b=>b.addEventListener('click',()=>{cardUser=b.dataset.cardOpen;render();}));
  host.querySelector('[data-control-start]')?.addEventListener('click',()=>start(false));host.querySelector('[data-control-restart]')?.addEventListener('click',()=>start(true));
