@@ -130,7 +130,7 @@ document.addEventListener("click",event=>{
   if(!target)return;
   if(target.matches("[data-refresh]"))load();
   if(target.matches("[data-refresh-analytics]"))refreshAnalytics();
-  if(target.matches("[data-export-personal]"))downloadCsv("ChemBridge-my-passport.csv",JSON.parse(JSON.stringify(personalCsv()).replace(/^.*$/s,"[]")));
+  if(target.matches("[data-export-personal]")){const rows=[["item_id","topic","progress_percent","completed","score","max_score","score_percent","attempt_count","tested_at","updated_at"]];personalRows.forEach(row=>{const item=rowTitle(row);rows.push([row.item_id,item.title,row.progress??0,row.completed?1:0,row.score??"",row.max_score??"",pct(row)??"",row.attempt_count??"",row.tested_at??"",row.updated_at??""]);});downloadCsv("ChemBridge-my-passport.csv",rows);}
   if(target.matches("[data-export-admin]"))downloadCsv("ChemBridge-research-data.csv",adminCsv());
 });
 load();
