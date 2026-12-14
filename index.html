@@ -66,6 +66,12 @@
     <script type="module" src="research-nav.js?v=1d1e282"></script>
   <script>
  new MutationObserver(()=>{
+   const captions={'teoriya':'Дәріс файлдарын ашу','sillabus':'Силлабусты ашу','ozin-ozi-daiyndau':'Зертханалық жұмыстарды ашу','agymdyk-bakylau':'Бақылауды таңдау','bilim-kartasy':'Нәтижелерді көру'};
+   for(const card of document.querySelectorAll('a.lms-unit-card')){
+     const key=new URL(card.href).pathname.split('/universitet/')[1];
+     const count=card.querySelector('p');
+     if(Object.hasOwn(captions,key)&&count?.textContent.trim()==='0 сабақ')count.textContent=captions[key];
+   }
    const bar=document.querySelector('#office-reader .office-slide-toolbar');
    if(!bar||bar.querySelector('.slide-scale'))return;
    const reader=bar.closest('#office-reader'),button=document.createElement('button');
@@ -81,6 +87,11 @@
      if(slide)reader.scrollTop+=slide.getBoundingClientRect().top-pos;
    };
    bar.append(button);
+   const close=document.createElement('button');
+   close.className='slide-scale';close.type='button';close.textContent='×';
+   close.setAttribute('aria-label','Слайдты жабу');
+   close.onclick=()=>reader.closest('.file-viewer')?.querySelector('.viewer-close')?.click();
+   bar.append(close);
  }).observe(document.getElementById('app'),{subtree:true,childList:true});
 </script>
 </body>
