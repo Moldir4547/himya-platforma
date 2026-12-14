@@ -61,11 +61,19 @@
     <a class="skip-link" href="#main">Негізгі мазмұнға өту</a>
     <div id="app"></div>
     <script src="config.js"></script>
-    <script type="importmap">{"imports":{"./university-control.js":"./university-control.js?v=54676c04","./teacher-materials.js":"./teacher-materials.js?v=fceb170"}}</script>
+    <script type="importmap">{"imports":{"./store.js":"./store.js?v=7c663336","./university-control.js":"./university-control.js?v=54676c04","./teacher-materials.js":"./teacher-materials.js?v=fceb170"}}</script>
     <script type="module" src="app.js"></script>
     <script type="module" src="research-nav.js?v=1d1e282"></script>
   <script>
  new MutationObserver(()=>{
+   const stats=document.querySelector('.admin-main .dashboard-stats');
+   if(stats&&!document.getElementById('student-tab-link')){
+     const link=document.createElement('a');
+     link.id='student-tab-link';link.target='_blank';link.rel='noopener';
+     link.href=new URL('./?session=student-tab',document.baseURI).href;
+     link.textContent='Студент ретінде бөлек қойындыда кіру ↗';
+     stats.after(link);
+   }
    const captions={'teoriya':'Дәріс файлдарын ашу','sillabus':'Силлабусты ашу','ozin-ozi-daiyndau':'Зертханалық жұмыстарды ашу','agymdyk-bakylau':'Бақылауды таңдау','bilim-kartasy':'Нәтижелерді көру'};
    for(const card of document.querySelectorAll('a.lms-unit-card')){
      const key=new URL(card.href).pathname.split('/universitet/')[1];
