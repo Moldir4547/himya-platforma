@@ -134,3 +134,25 @@ html:not([data-theme=dark]) #app #main:not(:has(#cbFront)){background:transparen
 #app #main :is(a,button,input,select):focus-visible{outline:3px solid #e28518!important;outline-offset:3px}
 @media(hover:hover){#app #main :is(.material-card,.school-card,.topic-card,.knowledge-card,.lms-unit-card,.resource-card,.direction-card):hover{box-shadow:0 9px 26px #26396c20!important;border-color:var(--stripe)!important}}
 @media(max-width:600px){#app #main .catalog-filters{grid-template-columns:minmax(0,1fr)!important}#app #main .catalog-head h1{font-size:clamp(25px,7vw,34px)!important}}
+
+/* Specialist pages and narrow layouts */
+#app #main:has(.teacher-hub){--tone:#116c83}
+#app #main :is(.teacher-head,.document-hub-head,.knowledge-header,.cb-section-head,.lesson-head,.cq-directory>header){
+ background:linear-gradient(115deg,var(--mist),var(--surface) 80%)!important;color:var(--cbtext)!important;border:1px solid var(--line)!important;border-radius:22px;padding:clamp(16px,3vw,34px);margin-bottom:18px}
+#app #main :is(.teacher-head,.document-hub-head,.knowledge-header,.cb-section-head,.lesson-head,.cq-directory>header) :is(h1,h2,p,small){color:var(--cbtext)!important}
+#app #main .teacher-direction{--mark:#6842c2;--wash:#eee6ff}
+#app #main .teacher-direction:nth-child(even){--mark:#007a88;--wash:#d8f6f7}
+#app #main .teacher-direction{border:1px solid var(--line)!important;border-top:5px solid var(--mark)!important;background:linear-gradient(140deg,var(--wash),white 85%)!important;box-shadow:var(--shade);min-width:0}
+#app #main .teacher-direction :is(small,strong,b){color:var(--mark)!important}
+#app #main .teacher-direction :is(h2,p,span){color:#1b3151!important}
+html[data-theme=dark] #app #main .teacher-direction{background:var(--surface)!important}
+html[data-theme=dark] #app #main .teacher-direction :is(h2,p,small,strong,b,span){color:#ecf6ff!important}
+#app #main :is(.teacher-filters,.teacher-pisa,.lecture-slido,.cq-box,.knowledge-section,.document-hub,.teacher-material-grid,.teacher-head,.school-path,.lesson-main,.admin-shell){min-width:0;overflow-wrap:anywhere}
+#app #main :is(.teacher-filters,.lecture-slido,.school-path,.knowledge-filter,.teacher-hub) :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+#app #main :is(.document-hub,.teacher-hub,.school-path,.lesson-main,.admin-shell,.tj-page,.bridge-path) :is(h1,h2,h3,button,a){overflow-wrap:anywhere;max-width:100%}
+#app #main #continuity-ladder{scroll-margin-top:100px}
+@media(max-width:680px){
+#app #main :is(.teacher-directions,.teacher-filters,.teacher-material-grid,.knowledge-controls,.school-cards,.materials-grid,.topic-grid,.knowledge-grid){grid-template-columns:minmax(0,1fr)!important}
+#app #main :is(.teacher-group-nav,.document-hub-head,.teacher-head,.knowledge-header,.material-actions){flex-wrap:wrap;gap:10px}
+#app #main :is(.teacher-head,.document-hub-head,.lesson-head,.knowledge-header) h1{font-size:clamp(23px,6vw,32px)!important;line-height:1.2}
+#app #main :is(.document-hub,.teacher-hub,.school-path,.lesson-main) img{max-width:100%;height:auto}}
