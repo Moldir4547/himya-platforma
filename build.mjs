@@ -1,6 +1,13 @@
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 const files = [
   "index.html",
+  "research-nav.js",
+  "research-cabinet.html",
+  "research-cabinet.css",
+  "research-cabinet.js",
+  "syllabus-map.html",
+  "syllabus-map.js",
+  "syllabus-map-data.js",
   "chembridge-home-720.jpg",
   "chembridge-home-1440.jpg",
   "appearance.js",

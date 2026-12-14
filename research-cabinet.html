@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f8fb">
+  <title>ChemBridge · Зерттеуші кабинеті</title>
+  <link rel="stylesheet" href="./research-cabinet.css">
+  <script src="./config.js"></script>
+  <script type="module" src="./research-cabinet.js"></script>
+</head>
+<body>
+  <div class="research-app">
+    <header class="research-header">
+      <a class="research-brand" href="./" aria-label="ChemBridge басты бетіне өту">
+        <span class="brand-mark">C</span>
+        <span><strong>ChemBridge</strong><small>Мектеп–ЖОО сабақтастығы</small></span>
+      </a>
+      <nav aria-label="Зерттеуші кабинеті навигациясы">
+        <a href="./">Басты бет</a>
+        <a href="./sabaktastyk-kopiri">Сабақтастық картасы</a>
+        <a href="./kabinet">Жеке кабинет</a>
+        <a href="./admin" id="admin-link" hidden>Басқару панелі</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="research-hero">
+        <div>
+          <span class="eyebrow">CHEMBRIDGE · RESEARCH & PASSPORT</span>
+          <h1>Зерттеуші кабинеті</h1>
+          <p>Химиялық білімнің меңгерілуін, оқу динамикасын және мектептен университетке өту барысындағы нәтижелерді бір жерден бақылаңыз.</p>
+        </div>
+        <div class="hero-symbol" aria-hidden="true"><span>7–11</span><i>→</i><span>ЖОО</span></div>
+      </section>
+
+      <section id="loading" class="state-panel" role="status">Жеке кабинет деректері жүктелуде…</section>
+      <section id="login-required" class="state-panel" hidden>
+        <h2>Жеке нәтижелерді көру үшін жүйеге кіріңіз</h2>
+        <p>Бұл бет платформада сақталған оқу нәтижелерін көрсетеді.</p>
+        <a class="button primary" href="./login">Жүйеге кіру</a>
+      </section>
+      <section id="load-error" class="state-panel error-panel" hidden>
+        <h2>Деректерді жүктеу мүмкін болмады</h2>
+        <p data-error-message></p>
+        <button class="button primary" type="button" data-refresh>Қайта жүктеу</button>
+      </section>
+
+      <div id="dashboard" hidden>
+        <section class="welcome-row">
+          <div>
+            <span class="eyebrow">ЖЕКЕ БІЛІМ ПРОФИЛІ</span>
+            <h2 id="learner-name">Химиялық білім паспорты</h2>
+            <p id="learner-meta"></p>
+          </div>
+          <button class="button secondary" type="button" data-export-personal>Менің нәтижелерімді CSV жүктеу ↓</button>
+        </section>
+
+        <section class="metric-grid" id="passport-metrics" aria-label="Химиялық білім паспортының көрсеткіштері"></section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">CHEMPASSPORT</span><h2>Менің оқу нәтижелерім</h2></div>
+            <span class="small-note">Серверде сақталған деректер</span>
+          </div>
+          <div id="personal-results"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">CHEMBRIDGE PATH</span><h2>Келесі оқу қадамдары</h2></div>
+          </div>
+          <div id="next-steps" class="next-grid"></div>
+        </section>
+
+        <section class="panel research-notes">
+          <span class="eyebrow">ЗЕРТТЕУДІҢ ӨЛШЕУ ҚҰРАЛДАРЫ</span>
+          <h2>Нәтижелерді ғылыми тұрғыдан түсіндіру</h2>
+          <div class="research-note-grid">
+            <article><strong>1. Бастапқы және кейінгі диагностика</strong><p>Сабақтастық картасындағы тақырыптық диагностика білім алушының бастапқы және оқу барысындағы жауаптарын салыстырады.</p><a href="./sabaktastyk-kopiri">Диагностикаға өту →</a></article>
+            <article><strong>2. Білімді тасымалдау</strong><p>Контекстік және өтпелі тапсырмаларда білім алушы мектептік ұғымды жаңа химиялық жағдаятта қолданады.</p><a href="./sabaktastyk-kopiri">Өтпелі тапсырмаларды ашу →</a></article>
+            <article><strong>3. Оқу динамикасы</strong><p>Тест нәтижелері, орындалған тақырыптар және қайталау қажеттілігі платформада сақталған оқу жазбалары бойынша көрсетіледі.</p><a href="./korytyndy-diagnostika">Қорытынды диагностика →</a></article>
+          </div>
+          <div class="method-note"><strong>Әдіснамалық ескерту.</strong> ChemBridge Index әзірге автоматты есептелмейді: оның компоненттері, салмақтары, валидтілігі мен сенімділігі эмпирикалық тексеруді қажет етеді. Сабақтастық диагностикасының кейбір бастапқы/кейінгі жауаптары қазіргі нұсқада браузерде сақталып, CSV арқылы экспортталады; олар серверлік аналитикаға автоматты қосылмайды. Сондықтан төмендегі әкімшілік көрсеткіштерді сол диагностиканың нәтижесімен араластырмаңыз.</div>
+        </section>
+
+        <section id="admin-research" class="panel admin-panel" hidden>
+          <div class="section-heading">
+            <div><span class="eyebrow">RESEARCH ANALYTICS · ADMIN</span><h2>Зерттеу аналитикасы</h2><p>Тіркелген қатысушылардың серверде сақталған оқу нәтижелері.</p></div>
+            <div class="admin-actions"><button class="button secondary" type="button" data-refresh-analytics>Жаңарту ↻</button><button class="button primary" type="button" data-export-admin>Барлық нәтижені CSV жүктеу ↓</button></div>
+          </div>
+          <div id="admin-metrics" class="metric-grid"></div>
+          <p id="analytics-status" class="small-note" role="status"></p>
+          <div id="analytics-table" class="table-wrap"></div>
+          <p class="method-note compact">Бұл есеп тек аккаунттарға тіркелген және серверге жіберілген жазбаларды қамтиды. Браузердің localStorage ішінде қалған диагностика жауаптары бұл кестеде көрінбейді.</p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="research-footer"><span>ChemBridge · Үздіксіз химиялық білім беру</span><a href="./">Платформаның басты бетіне оралу ↑</a></footer>
+  </div>
+</body>
+</html>

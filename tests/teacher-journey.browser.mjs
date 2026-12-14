@@ -37,7 +37,8 @@ test('real app teacher journey: home, five comparisons, draft isolation, feedbac
   assert.equal(await page.locator('.teacher-home-entry').count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   
-  assert.equal(await page.locator('.cb-chem-art').count(),1);
+  assert.equal(await page.locator('svg.tj-titration-illustration').count(),1);
+  assert.equal(await page.locator('svg.tj-titration-illustration').getAttribute('role'),'img');
   assert.equal(await page.locator('.cb-continuity').count(),0,'full map moved off homepage');
   await context.addCookies([{name:'actor',value:'learner',url:base}]);
   await page.reload();await page.locator('.tj-hero').waitFor();
