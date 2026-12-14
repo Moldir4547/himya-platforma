@@ -96,3 +96,41 @@ html[data-theme=dark] #app .tj-titration-hero .tj-text-link{color:var(--ink)!imp
 [data-theme=dark] #app #main:has(#cbFront) .topbar{background:#17273d!important}
 [data-theme=dark] #app #main:has(#cbFront) .topbar .brand strong,
 [data-theme=dark] #app #main:has(#cbFront) .topbar .brand strong span{color:white!important}
+
+/* ChemBridge section palettes */
+#app #main{--tone:#087c79;--mist:#d4faf0;--surface:#fff;--cbtext:#142951;--copy:#395372;--line:#dbe6f3;--shade:0 8px 26px #17396c0c}
+#main:has(#main-nav a[href$="/mektep"][aria-current]),#main:has(.school-hero){--tone:#1262bf!important;--mist:#d5edff!important}
+#main:has(#main-nav a[href$="/universitet"][aria-current]){--tone:#503dc1!important;--mist:#e5e2ff!important}
+#main:has(#main-nav a[href$="/materials"][aria-current]){--tone:#713abc!important;--mist:#edddff!important}
+#main:has(.profile-hero,.auth-layout){--tone:#af3968!important;--mist:#ffe1eb!important}
+html[data-theme=dark] #app #main{--surface:#19283e;--cbtext:#f3f7ff;--copy:#cbd9ef;--line:#374964;--mist:#283953!important}
+html:not([data-theme=dark]) body:has(#main){background:linear-gradient(125deg,#ecf9ff, #f8faff 46%,#f7f3ff) fixed!important}
+html:not([data-theme=dark]) #app #main:not(:has(#cbFront)){background:transparent!important}
+#app #main .topbar{border-bottom:1px solid var(--line)!important;box-shadow:0 5px 20px #17235408!important;background:var(--surface)!important;padding-inline:clamp(10px,1.6vw,24px);border-radius:18px!important}
+#app #main .brand strong{color:var(--cbtext)!important}
+#app #main #main-nav a[aria-current=page],#app #main .nav-pill,#app #main .primary-button,#app #main .material-open{background:var(--tone)!important;color:white!important;border-color:transparent!important;border-radius:13px!important}
+#app #main :is(.catalog-head,.school-hero,.page-head,.tj-page-head,.lms-course-head,.learn-hero,.profile-hero,.game-head){
+ background:linear-gradient(115deg,var(--mist),var(--surface) 66%,var(--mist))!important;
+ border:1px solid var(--line)!important;border-radius:24px!important;padding:clamp(20px,3vw,42px)!important;margin-block:20px!important;color:var(--cbtext)!important;box-shadow:var(--shade)}
+#app #main :is(.catalog-head,.school-hero,.page-head,.tj-page-head,.lms-course-head,.learn-hero,.profile-hero,.game-head) h1{color:var(--cbtext)!important;line-height:1.16;letter-spacing:-.035em}
+#app #main :is(.catalog-head,.school-hero,.page-head,.tj-page-head,.lms-course-head,.learn-hero,.profile-hero,.game-head) p{color:var(--copy)!important}
+@media(min-width:760px){
+#app #main:has(.catalog-filters) .catalog-head{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%20150%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%237756c9%22%20stroke-width%3D%222%22%20opacity%3D%22.45%22%3E%3Cpath%20d%3D%22M14%2043L43%2026%2072%2043V77L43%2094%2014%2077ZM72%2043L104%2024M43%2094V129M161%2033L187%2049%20215%2031M187%2049V84%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%2317bdb3%22%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2243%22%20r%3D%227%22%2F%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2294%22%20r%3D%229%22%2F%3E%3Ccircle%20cx%3D%22187%22%20cy%3D%2249%22%20r%3D%2210%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%239266ed%22%3E%3Ccircle%20cx%3D%2272%22%20cy%3D%2243%22%20r%3D%2210%22%2F%3E%3Ccircle%20cx%3D%22215%22%20cy%3D%2231%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%22129%22%20r%3D%225%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(74%2015)%20rotate(-8%2065%2070)%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%220%22%20y%3D%2292%22%20width%3D%22133%22%20height%3D%2225%22%20rx%3D%229%22%20fill%3D%22%234433a8%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2268%22%20width%3D%22121%22%20height%3D%2225%22%20rx%3D%228%22%20fill%3D%22%2300a69f%22%2F%3E%3Cpath%20d%3D%22M125%2076H65M125%2084H65M125%20101H55M125%20109H55%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%2F%3E%3Cpath%20d%3D%22M35%205H65M40%205V25L22%2056Q17%2067%2030%2067H74Q84%2067%2080%2056L60%2025V5%22%20fill%3D%22%23fff%22%20stroke%3D%22%2340319b%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M35%2042Q44%2037%2066%2042L76%2061H25Z%22%20fill%3D%22%235c9dfa%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2234%22%20r%3D%224%22%20fill%3D%22%2304c7b3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(110deg,var(--mist),var(--surface) 65%,var(--mist))!important;background-size:26% 92%,cover!important;background-position:98% center,center!important;background-repeat:no-repeat!important;padding-right:29%!important}}
+#app #main :is(.catalog-filters,.auth-card,.lesson-sidebar,.learning-panel,.school-panel,.editor-panel,.activity-panel,.quiz-card,.lesson-main,.orientation-panel,.tj-home-story){border:1px solid var(--line)!important;border-radius:20px!important;box-shadow:var(--shade);background:var(--surface)!important}
+#app #main .catalog-filters{padding:clamp(16px,2.2vw,30px)!important;border-top:4px solid var(--tone)!important}
+#app #main :is(.catalog-filters,.auth-card) :is(input,select){border:1px solid var(--line)!important;border-radius:12px!important;background:color-mix(in srgb,var(--mist) 25%,var(--surface))!important;color:var(--cbtext)!important;min-height:45px}
+#app #main :is(.catalog-filters,.auth-card) label{font-weight:650;color:var(--cbtext)!important}
+#app #main :is(.material-card,.school-card,.topic-card,.knowledge-card,.map-topic-card,.lms-unit-card,.resource-card,.direction-card,.topic-links>a,.grade-links>a){
+ --stripe:var(--tone);border:1px solid var(--line)!important;border-top:4px solid var(--stripe)!important;border-radius:19px!important;box-shadow:var(--shade)!important;color:var(--cbtext)!important;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--stripe) 9%,var(--surface)),var(--surface) 65%)!important}
+#app #main :is(.material-card,.school-card,.topic-card,.knowledge-card,.map-topic-card,.lms-unit-card,.resource-card,.direction-card,.topic-links>a,.grade-links>a):nth-child(5n+2){--stripe:#00837d}
+#app #main :is(.material-card,.school-card,.topic-card,.knowledge-card,.map-topic-card,.lms-unit-card,.resource-card,.direction-card,.topic-links>a,.grade-links>a):nth-child(5n+3){--stripe:#345ac3}
+#app #main :is(.material-card,.school-card,.topic-card,.knowledge-card,.map-topic-card,.lms-unit-card,.resource-card,.direction-card,.topic-links>a,.grade-links>a):nth-child(5n+4){--stripe:#be466e}
+#app #main :is(.material-card,.school-card,.topic-card,.knowledge-card,.map-topic-card,.lms-unit-card,.resource-card,.direction-card,.topic-links>a,.grade-links>a):nth-child(5n+5){--stripe:#a65b02}
+#app #main .material-card .material-open,#app #main .topic-card>span:first-child{background:var(--stripe)!important;color:white!important;border-radius:12px!important}
+#app #main .material-card .file-type{color:#9c3449!important;background:#ffe3e7!important;border-radius:10px}
+#app #main .material-card .material-open span{color:white!important}
+#app #main :is(.school-tabs,.school-grades,.area-tabs,.auth-tabs) :is(.active,[aria-selected=true],[aria-current=page]){background:var(--tone)!important;color:#fff!important;border-radius:12px}
+#app #main :is(a,button,input,select):focus-visible{outline:3px solid #e28518!important;outline-offset:3px}
+@media(hover:hover){#app #main :is(.material-card,.school-card,.topic-card,.knowledge-card,.lms-unit-card,.resource-card,.direction-card):hover{box-shadow:0 9px 26px #26396c20!important;border-color:var(--stripe)!important}}
+@media(max-width:600px){#app #main .catalog-filters{grid-template-columns:minmax(0,1fr)!important}#app #main .catalog-head h1{font-size:clamp(25px,7vw,34px)!important}}
