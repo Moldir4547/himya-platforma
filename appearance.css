@@ -85,3 +85,14 @@ html[data-theme=dark] #app .cg-procedure .complete .cg-step-dot{background:#286b
 
 html[data-theme=dark] #app .tj-home .tj-titration-hero{background:#1b2738!important;color:#e9eff8;border-color:var(--edge)}
 html[data-theme=dark] #app .tj-titration-hero .tj-text-link{color:var(--ink)!important}
+
+/* The home banner and navigation tiles keep their light surfaces in both modes. */
+#app #main #cbFront :is(h1,h2,p,a,small,b,a span),
+#app #main:has(#cbFront) .topbar .brand strong,
+#app #main:has(#cbFront) .topbar .brand strong span{color:#082650!important}
+#app #main #cbFront .cbIntro h1 span{color:#007589!important}
+#app #main #cbFront .cbIntro a:first-of-type{color:white!important}
+#app #main #cbFront .cbIntro:before{mask-image:linear-gradient(90deg,transparent 12%,black 18%)}
+[data-theme=dark] #app #main:has(#cbFront) .topbar{background:#17273d!important}
+[data-theme=dark] #app #main:has(#cbFront) .topbar .brand strong,
+[data-theme=dark] #app #main:has(#cbFront) .topbar .brand strong span{color:white!important}
