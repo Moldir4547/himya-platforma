@@ -430,7 +430,7 @@ function createSecondControl({state,render}){
   load();
   if(attempt&&!attempt.finished&&remaining()===0)finish();
   const intro='<h1>2-ағымдық бақылау</h1><p>30 сұрақ · 30 минут · әр дұрыс жауапқа 1 балл.</p>';
-  const notice=preview()?'<p>Әкімші режимі: нәтиже сақталмайды.</p>':storageFailed?'<p role="alert">Бұл браузер нәтижені сақтай алмады. Бетті жаппай аяқтаңыз.</p>':'<p>Талпыныс пен нәтиже осы браузерде сақталады.</p>';
+  const notice=preview()?'<p>Әкімші режимі: нәтиже сақталмайды.</p>':storageFailed?'<p role="alert">Бұл браузер нәтижені сақтай алмады. Бетті жаппай аяқтаңыз.</p>':'<p>Бұл бақылаудың жауабы мен ұпайы тек осы браузерде сақталады. Басқа құрылғыда көрінбейді.</p>';
   if(!attempt)return intro+'<section class="school-panel"><h2>Бақылау тақырыптары</h2><ul>'+Object.entries(CONTROL_TWO_TOPICS).map(([id,[title]])=>'<li>'+esc(title)+' · '+questions.filter(q=>q.topic===id).length+' сұрақ</li>').join('')+'</ul><p>Уақыт батырманы басқанда басталады. Аяқтаған соң қате және бос жауаптарға түсіндірме беріледі.</p>'+notice+'<button type="button" class="primary-button" data-control-two-start>Бақылауды бастау</button></section>';
   if(!attempt.finished)return intro+'<section class="school-panel"><div class="control-clock"><strong>Қалған уақыт: <span role="timer" data-control-two-clock>'+formatTime(remaining())+'</span></strong><span data-control-two-count>'+attempt.answers.filter(a=>a>=0).length+' / '+total+' жауап</span></div>'+notice+'<form data-control-two-form>'+questions.map((q,i)=>'<fieldset class="school-question"><legend>'+(i+1)+'. '+esc(q.question)+'</legend>'+q.options.map((o,j)=>'<label class="school-option"><input type="radio" name="'+q.id+'" data-control-two-answer="'+i+'" value="'+j+'" '+(attempt.answers[i]===j?'checked':'')+'>'+esc(o)+'</label>').join('')+'</fieldset>').join('')+'<p>Аяқтаған соң жауаптар өзгертілмейді.</p><button type="submit" class="primary-button">Бақылауды аяқтау</button></form></section>';
   const result=controlTwoResult(attempt.answers),missed=result.entries.map((q,i)=>({...q,number:i+1})).filter(q=>!q.correct);
@@ -488,9 +488,13 @@ export function createUniversityControl({store,state,render,shell}){
  function syncOwner(){if(owner!==state.user?.id)reset();}
  const now=()=>Date.now()+offset;
  const key=id=>'chem-university-control:'+owner+':'+id;
- function remember(){if(!attempt||attempt.finished_at||state.user?.role==='admin')return;try{localStorage.setItem(key(attempt.id),JSON.stringify(draft));}catch{}}
+ function remember(){
+  if(!attempt||attempt.finished_at||state.user?.role==='admin'||owner!==state.user?.id)return false;
+  try{localStorage.setItem(key(attempt.id),JSON.stringify({revision:attempt.revision,answers:draft}));return true;}catch{return false;}
+ }
  function adopt(a){attempt=a;if(a?.server_now)offset=Date.parse(a.server_now)-Date.now();draft=[...(a?.answers||Array(30).fill(-1))];
-  if(a&&!a.finished_at&&remainingSeconds(a.deadline,now())>0){try{const cached=JSON.parse(localStorage.getItem(key(a.id)));if(Array.isArray(cached)&&cached.length===30&&cached.every((v,i)=>Number.isInteger(v)&&v>=-1&&v<4))draft=cached;}catch{}}
+  if(a&&!a.finished_at&&remainingSeconds(a.deadline,now())>0){try{const cached=JSON.parse(localStorage.getItem(key(a.id)));const answers=Array.isArray(cached)?cached:cached?.revision===a.revision?cached?.answers:null;
+   if(Array.isArray(answers)&&answers.length===30&&answers.every(v=>Number.isInteger(v)&&v>=-1&&v<4))draft=answers;}catch{}}
  }
  function load(){if(loaded||loading||error||!state.user)return;loading=true;const uid=owner;
   store.listCurrentControlAttempts().then(async rows=>{if(state.user?.role==='admin'){const analytics=await store.getAnalytics();if(owner===uid)state.analytics=analytics;}else if(rows?.[0]&&!rows[0].finished_at){rows=[await store.startCurrentControl(false),...rows.slice(1)];}return rows;}).then(rows=>{if(owner!==uid||state.user?.id!==uid)return;historyRows=rows||[];if(state.user.role!=='admin')adopt(historyRows[0]||null);loaded=true;error='';}).catch(e=>{if(owner===uid)error='Нәтижелер жүктелмеді: '+e.message;}).finally(()=>{if(owner===uid){loading=false;render();}});
@@ -501,13 +505,19 @@ export function createUniversityControl({store,state,render,shell}){
    if(owner!==uid||state.user?.id!==uid||attempt?.id!==id)return;
    if(attempt.finished_at)return;
    if(state.user.role==='admin'){if(finish){attempt={...attempt,answers:[...draft],finished_at:new Date().toISOString(),score:reviewControl(CONTROL_QUESTIONS,draft).filter(q=>q.correct).length};status='Әкімшінің алдын ала көруі: нәтиже сақталмайды.';}return;}
-   const result=await store.saveCurrentControl(id,[...draft],attempt.revision,finish);
+   const sent=[...draft];
+   const result=await store.saveCurrentControl(id,sent,attempt.revision,finish);
    if(owner!==uid||state.user?.id!==uid||attempt?.id!==id)return;
-   error='';attempt=result.attempt;offset=Date.parse(attempt.server_now)-Date.now();updateProgress(result.progress);
+   if(result?.attempt?.id!==id || (finish&&!result.attempt.finished_at))throw Error('Сервер нәтижені растаған жоқ.');
+   error='';attempt=result.attempt;if(attempt.server_now)offset=Date.parse(attempt.server_now)-Date.now();updateProgress(result.progress);
+   if(!attempt.finished_at){
+    if(sent.some((v,i)=>draft[i]!==v))remember();
+    else try{const local=JSON.parse(localStorage.getItem(key(id)));if(JSON.stringify(local?.answers??local)===JSON.stringify(sent))localStorage.removeItem(key(id));}catch{}
+   }
    if(attempt.finished_at){draft=[...attempt.answers];try{localStorage.removeItem(key(id));}catch{}historyRows=[attempt,...historyRows.filter(r=>r.id!==id)];}
    status=attempt.finished_at?'Нәтиже мен жауаптар студенттің білім картасында сақталды.':'Жауаптар серверде сақталды.';
   });
-  queue=task;return task.catch(e=>{if(owner!==uid)return;error=e.message.includes('stale_attempt')?'Бұл талпыныс басқа терезеде өзгерді. Бетті жаңартыңыз.':'Сақталмады: '+e.message+' Жергілікті жауаптар сақталды; қайта жіберіңіз.';}).finally(()=>{if(owner===uid){busy=false;if(finish)finishing=false;render();}});
+  queue=task;return task.catch(e=>{if(owner!==uid||state.user?.id!==uid||attempt?.id!==id)return;error=String(e.message).includes('stale_attempt')?'Бұл талпыныс басқа терезеде өзгерді. Бетті жаңартыңыз.':'Сақталмады: '+e.message+(remember()?' Жауаптар осы браузерде сақталды. Қайта жіберіңіз.':' Жауаптар браузерге де жазылмады. Бетті жаппай қайта жіберіңіз.');}).finally(()=>{if(owner===uid){busy=false;if(finish)finishing=false;render();}});
  }
  function finish(){if(finishing||attempt?.finished_at)return;finishing=true;return save(true);}
  async function start(restart=false){if(busy)return;busy=true;expiredSent=false;error='';const uid=owner;render();try{
