@@ -194,3 +194,30 @@
 }
 @keyframes tj-drop-fall{from{transform:translateY(0)}to{transform:translateY(124px)}85%{opacity:1}to{opacity:0}}
 @keyframes tj-indicator{0%,25%{fill:#dcebfa}60%{fill:#f4a6cb}80%,100%{fill:#e83e8c}}
+
+
+/* ChemBridge homepage: three learning directions and accessible shortcuts. */
+.cbh-home{display:grid;gap:28px;color:var(--ink);min-width:0}
+.cbh-home *{box-sizing:border-box}
+.cbh-quick{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;padding:12px 18px;border:1px solid var(--edge);border-radius:16px;background:var(--sheet)}
+.cbh-quick a{color:var(--ink);font-weight:650;text-decoration:none;padding:8px 0}
+.cbh-quick a[aria-current]{color:var(--bridge);border-bottom:2px solid currentColor}
+.cbh-hero{padding:clamp(24px,5vw,64px);border-radius:24px;background:linear-gradient(120deg,#11364c,#174d59 70%,#205969);color:#fff;overflow-wrap:anywhere}
+.cbh-hero .cbh-kicker{color:#a9ebdf}.cbh-hero h1{font-size:clamp(2rem,4.7vw,3.8rem);line-height:1.13;letter-spacing:-.025em;margin:14px 0;color:#fff}.cbh-hero p{color:#dceef0;font-size:1.08rem;line-height:1.7;max-width:700px}
+.cbh-kicker{font-size:.73rem;font-weight:800;letter-spacing:.08em;color:var(--bridge)}
+.cbh-hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
+.cbh-button,.cbh-outline{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:750;line-height:1.4;white-space:normal}
+.cbh-button{background:#14786e;color:#fff!important;border:1px solid #14786e}.cbh-hero .cbh-button{background:#b9efe1;border-color:#b9efe1;color:#123c40!important}.cbh-outline{color:#fff!important;border:1px solid #a2cbc9}
+.cbh-trajectory{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:1px solid #ffffff40}.cbh-trajectory span{padding:8px 12px;background:#ffffff16;border-radius:8px;color:#fff;font-weight:650}.cbh-trajectory i{font-style:normal;color:#a9ebdf}
+.cbh-section{display:grid;gap:16px}.cbh-section header{display:grid;gap:6px}.cbh-section h2{font-size:clamp(1.4rem,3vw,2rem);margin:0;line-height:1.3}.cbh-section h3{font-size:1.2rem;line-height:1.35;margin:8px 0}.cbh-section p{line-height:1.65;margin:0;color:var(--muted)}
+.cbh-directions,.cbh-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cbh-direction,.cbh-tool,.cbh-support article{display:flex;flex-direction:column;gap:8px;min-width:0;padding:22px;border:1px solid var(--edge);border-radius:18px;background:var(--sheet);overflow-wrap:anywhere}
+.cbh-direction{border-top:5px solid var(--cbh-accent);--cbh-accent:#3578b8}.cbh-bridge{--cbh-accent:#258b7d}.cbh-university{--cbh-accent:#7862a9}
+.cbh-number{font-size:.75rem;font-weight:800;letter-spacing:.08em;color:var(--muted)}.cbh-level{font-size:.85rem;font-weight:750;color:var(--cbh-accent)}
+.cbh-direction ul{padding-left:20px;line-height:1.7;margin:8px 0 18px}.cbh-direction .cbh-button{align-self:stretch;margin-top:auto;background:var(--cbh-accent);border-color:var(--cbh-accent)}
+.cbh-method{padding:24px;border-radius:18px;border:1px solid var(--edge);background:var(--sheet)}.cbh-steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:0;margin:8px 0}.cbh-steps li{display:grid;gap:6px;padding:12px 8px;background:var(--paper);border-radius:10px;text-align:center;overflow-wrap:anywhere}.cbh-steps b{color:var(--bridge)}
+.cbh-tool a,.cbh-support a,.cbh-method>a{font-weight:700;color:var(--bridge);text-decoration:underline;text-underline-offset:3px;line-height:1.5;min-height:44px;display:flex;align-items:center}.cbh-tool a{margin-top:auto}.cbh-support{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.cbh-support small,.cbh-note{color:var(--muted);line-height:1.6}
+.cbh-home a:focus-visible{outline:3px solid #d19b3a;outline-offset:4px}
+html[data-theme=dark] #app .cbh-hero h1{color:#fff!important}html[data-theme=dark] #app .cbh-hero p{color:#dceef0!important}html[data-theme=dark] #app .cbh-hero .cbh-button{color:#123c40!important}
+@media(max-width:900px){.cbh-directions,.cbh-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.cbh-directions .cbh-bridge{grid-row:1;grid-column:2}}
+@media(max-width:620px){.cbh-home{gap:20px}.cbh-directions,.cbh-tools,.cbh-support{grid-template-columns:1fr}.cbh-directions .cbh-bridge{grid-row:auto;grid-column:auto}.cbh-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.cbh-hero-actions a{width:100%}.cbh-trajectory{gap:8px}.cbh-quick{gap:4px 14px;padding:10px 12px}.cbh-direction,.cbh-tool,.cbh-support article,.cbh-method{padding:18px}}
