@@ -91,8 +91,8 @@ function renderAdmin(data) {
   $("#analytics-table").innerHTML = details.length ? `<table><thead><tr><th>Қатысушы</th><th>Қатысушы түрі</th><th>Тақырып</th><th>Прогресс</th><th>Тест</th><th>Талпыныс</th><th>Күні</th></tr></thead><tbody>${details.slice(0,250).map(row=>`<tr><td>${esc(row.display_name || row.full_name || "Қатысушы")}</td><td>${esc(row.participant_type || row.role || "—")}</td><td>${esc(row.title || row.item_id || "—")}</td><td class="num">${num(row.progress)}%</td><td class="num">${row.max_score > 0 && row.score !== null ? esc(row.score)+"/"+esc(row.max_score)+" ("+pct(row)+"%)" : "—"}</td><td class="num">${esc(row.attempt_count ?? 0)}</td><td>${esc(date(row.updated_at || row.tested_at))}</td></tr>`).join("")}</tbody></table>` : '<div class="empty-state">Әзірге зерттеу аналитикасына түсетін оқу жазбалары жоқ.</div>';
 }
 function adminCsv() {
-  const rows = [["participant","participant_type","item_id","topic","progress_percent","completed","score","max_score","score_percent","attempt_count","tested_at","updated_at"]];
-  (adminData?.details || []).forEach(row => rows.push([row.display_name || row.full_name || "Қатысушы",row.participant_type || row.role || "",row.item_id,row.title || "",row.progress ?? 0,row.completed ? 1 : 0,row.score ?? "",row.max_score ?? "",pct(row) ?? "",row.attempt_count ?? "",row.tested_at ?? "",row.updated_at ?? ""]));
+  const rows = [["participant_id","participant_type","item_id","topic","progress_percent","completed","score","max_score","score_percent","attempt_count","tested_at","updated_at"]];
+  (adminData?.details || []).forEach(row => rows.push([row.user_id || "",row.participant_type || row.role || "",row.item_id,row.title || "",row.progress ?? 0,row.completed ? 1 : 0,row.score ?? "",row.max_score ?? "",pct(row) ?? "",row.attempt_count ?? "",row.tested_at ?? "",row.updated_at ?? ""]));
   return rows;
 }
 async function refreshAnalytics() {
@@ -108,7 +108,8 @@ async function refreshAnalytics() {
 async function load() {
   showState("#loading");
   try {
-    currentUser = await store.init();
+    await store.init();
+    currentUser = await store.currentUser();
     if (!currentUser) { showState("#login-required"); return; }
     const [progress,items] = await Promise.all([store.getProgress(),store.listContent(false)]);
     personalRows = Array.isArray(progress) ? progress : [];
