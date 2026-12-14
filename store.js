@@ -56,8 +56,15 @@ export class LocalApiStore {
 export class SupabaseStore {
   mode = "supabase";
   constructor(url,anonKey){this.url=url.replace(/\/$/,"");this.key=anonKey;this.authVersion=0;}
-  session(){return safeJson(localStorage.getItem(KEYS.supabase),null);}
-  saveSession(session){if(session)localStorage.setItem(KEYS.supabase,JSON.stringify(session));else localStorage.removeItem(KEYS.supabase);}
+  sessionStorageForTab(){
+    if(typeof window==='undefined'||typeof location==='undefined')return localStorage;
+    if(new URLSearchParams(location.search).get('session')==='student-tab'){
+      sessionStorage.setItem('chembridge.isolated','1');
+    }
+    return sessionStorage.getItem('chembridge.isolated')==='1'?sessionStorage:localStorage;
+  }
+  session(){return safeJson(this.sessionStorageForTab().getItem(KEYS.supabase),null);}
+  saveSession(session){const storage=this.sessionStorageForTab();if(session)storage.setItem(KEYS.supabase,JSON.stringify(session));else storage.removeItem(KEYS.supabase);}
   headers(token,extra={}){return{apikey:this.key,...(token?{Authorization:`Bearer ${token}`}:{ }),"Content-Type":"application/json",...extra};}
   async request(path,options={}) {
     let response; try { response=await fetch(`${this.url}${path}`,{...options,signal:options.signal||AbortSignal.timeout(30000)}); }
