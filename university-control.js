@@ -402,7 +402,59 @@ export function controlTwoResult(answers){
  return {entries,score:entries.filter(q=>q.correct).length};
 }
 
-function createSecondControl({state,render}){
+const secondItem=state=>state.items?.find(i=>i.path===SECOND);
+const matchesTwo=item=>item?.is_published&&item.quiz_data?.questions?.length===CONTROL_TWO_QUESTIONS.length&&CONTROL_TWO_QUESTIONS.every((q,i)=>{
+ const p=item.quiz_data.questions[i];
+ return p?.question===q.question&&p.correct_index===q.correct_index&&p.options?.length===q.options.length+1&&q.options.every((x,j)=>x===p.options[j]);
+});
+function secondRow(state,uid){
+ const id=secondItem(state)?.id;
+ return id&&(state.user?.role==='admin'?state.analytics?.details:state.progress)?.find(r=>r.user_id===uid&&r.item_id===id&&r.tested_at&&r.max_score===30&&Number.isInteger(r.score));
+}
+function resultTwo(r){
+ return r?'<strong>'+Number(r.score)+' / 30 · '+Math.round(100*r.score/30)+'%</strong><br>Тапсыру саны: '+Number(r.attempt_count||1)+' · '+esc(new Date(r.tested_at).toLocaleString('kk-KZ')):'Серверде нәтиже жоқ';
+}
+function controlAdmin(root,state,store){
+ if(state.user?.role!=='admin'||!location.pathname.endsWith('/admin'))return;
+ const anchor=root.querySelector('.dashboard-stats');
+ if(!anchor||root.querySelector('[data-uc2-admin]'))return;
+ const panel=document.createElement('section');panel.dataset.uc2Admin='';
+ panel.className='school-panel';anchor.after(panel);
+ function draw(){
+ const item=secondItem(state);
+ panel.innerHTML='<h2>2-ағымдық бақылау</h2><p role="status"></p><div data-uc2-body></div>';
+ const status=panel.querySelector('p'),body=panel.querySelector('[data-uc2-body]');
+ if(!item){
+ const parent=state.items.find(x=>x.path===BASE)||state.items.find(x=>x.path==='/universitet');
+ if(!parent){status.textContent='Университет бөлімі табылмады.';return}
+ body.innerHTML='<button type="button" class="primary-button">2-бақылауды серверге қосу</button>';
+ const btn=body.querySelector('button');
+ btn.onclick=async()=>{
+ btn.disabled=true;status.textContent='Қосылуда…';
+ try{
+ const items=await store.listContent(true);
+ const row=items.find(i=>i.path===SECOND)||await store.createContent({
+ area:'university',parent_id:parent.id,title:'2-ағымдық бақылау',path:SECOND,sort_order:2,item_type:'lesson',is_published:true,
+ quiz_data:{questions:CONTROL_TWO_QUESTIONS.map(q=>({...q,options:[...q.options,'Жауап берілмеді']}))}});
+ if(!secondItem(state))state.items.push(row);draw();
+ }catch(e){status.textContent='Қосылмады. '+e.message;btn.disabled=false;}
+ };return;
+ }
+ if(!matchesTwo(item)){status.textContent='Тест нұсқасы сәйкес емес. Қолданыстағы деректер өзгертілмеді.';return}
+ body.innerHTML='<button type="button" class="secondary-button">Нәтижелерді жаңарту</button> <a href="'+esc(new URL('universitet/bilim-kartasy',document.baseURI).href)+'">Білім картасы →</a><div data-results></div>';
+ const refresh=async()=>{
+ const btn=body.querySelector('button');btn.disabled=true;status.textContent='Жүктелуде…';
+ try{const data=await store.getAnalytics();if(state.user?.role!=='admin'||!panel.isConnected)return;
+ state.analytics=data;
+ const rows=data.details.filter(r=>r.item_id===item.id&&r.tested_at&&r.max_score===30&&Number.isInteger(r.score)).sort((a,b)=>Date.parse(b.tested_at)-Date.parse(a.tested_at));
+ status.textContent='Серверге қосылды · Нәтижесі бар студенттер саны: '+rows.length;
+ body.querySelector('[data-results]').innerHTML=rows.map(r=>'<article class="school-review"><b>'+esc(r.display_name||r.email||'Студент')+'</b><p>'+resultTwo(r)+'</p></article>').join('');
+ }catch(e){status.textContent='Нәтижелер жүктелмеді. '+e.message}finally{btn.disabled=false}
+ };body.querySelector('button').onclick=refresh;refresh();
+ }draw();
+}
+
+function createSecondControl({state,render,store}){
  const questions=CONTROL_TWO_QUESTIONS, total=questions.length;
  let owner, attempt, timer, storageFailed=false;
  const preview=()=>state.user?.role==='admin';
@@ -410,7 +462,7 @@ function createSecondControl({state,render}){
  function load(){
   const id=state.user?.id;
   if(id===owner)return;
-  owner=id;attempt=null;storageFailed=false;
+  owner=id;attempt=null;storageFailed=false;sending=false;problem="";
   if(!id||preview())return;
   try{
    const saved=JSON.parse(localStorage.getItem(key()));
@@ -421,16 +473,54 @@ function createSecondControl({state,render}){
   if(preview())return;
   try{localStorage.setItem(key(),JSON.stringify(attempt));storageFailed=false;}catch{storageFailed=true;}
  }
- function finish(){if(!attempt||attempt.finished)return;attempt.finished=true;attempt.lastScore=controlTwoResult(attempt.answers).score;persist();}
+ let sending=false,problem='';
+ function update(row){
+   const idx=state.progress.findIndex(r=>r.item_id===row.item_id);
+   if(idx<0)state.progress.push(row);else state.progress[idx]=row;
+ }
+ async function send(){
+  if(sending||preview()||!attempt?.pending||owner!==state.user?.id)return;
+  const current=attempt,uid=owner,item=secondItem(state);
+  sending=true;problem='';
+  try{
+   if(!matchesTwo(item))throw Error('Бақылау серверге қосылмаған. Бетті жаңартып көріңіз.');
+   const payload=current.answers.map((v,i)=>v<0?questions[i].options.length:v);
+   const valid=r=>r?.user_id===uid&&r.item_id===item.id&&r.max_score===total&&r.score===current.lastScore&&r.tested_at&&JSON.stringify(r.quiz_answers)===JSON.stringify(payload);
+   const before=(await store.getProgress()).find(r=>r.item_id===item.id);
+   if(state.user?.id!==uid||current!==attempt)return;
+   let row;
+   if(before?.tested_at&&before.tested_at!==current.previous){
+    if(!valid(before))throw Error('Басқа құрылғыда жаңа нәтиже бар. Білім картасын тексеріңіз.');
+    row=before;
+   }else{
+    row=await store.submitQuiz(item.id,payload);
+   }
+   if(state.user?.id!==uid||current!==attempt)return;
+   if(!valid(row))throw Error('Сервер нәтижені растамады.');
+   update(row);current.pending=false;current.confirmed=row.tested_at;persist();
+  }catch(e){if(current===attempt)problem='Сақтау расталмады. '+e.message}
+  finally{if(current===attempt&&state.user?.id===uid){sending=false;render()}}
+ }
+ function finish(){
+  if(!attempt||attempt.finished)return;
+  attempt.finished=true;attempt.lastScore=controlTwoResult(attempt.answers).score;
+  attempt.pending=!preview();persist();if(attempt.pending)send();
+ }
  function remaining(){return remainingSeconds(attempt.deadline);}
- function start(){if(attempt&&!attempt.finished)return;attempt={deadline:Date.now()+CONTROL_DURATION_SECONDS*1000,answers:Array(total).fill(-1),finished:false,lastScore:attempt?.lastScore??null};persist();render();}
+ function start(){if(attempt&&(!attempt.finished||attempt.pending))return;attempt={previous:secondRow(state,owner)?.tested_at||null,deadline:Date.now()+CONTROL_DURATION_SECONDS*1000,answers:Array(total).fill(-1),finished:false,lastScore:attempt?.lastScore??null};persist();render();}
  function score(){load();if(preview())return null;return attempt?.finished?controlTwoResult(attempt.answers).score:attempt?.lastScore??null;}
  function formatTime(left){return Math.floor(left/60)+':'+String(left%60).padStart(2,'0');}
  function view(){
   load();
   if(attempt&&!attempt.finished&&remaining()===0)finish();
   const intro='<h1>2-ағымдық бақылау</h1><p>30 сұрақ · 30 минут · әр дұрыс жауапқа 1 балл.</p>';
-  const notice=preview()?'<p>Әкімші режимі: нәтиже сақталмайды.</p>':storageFailed?'<p role="alert">Бұл браузер нәтижені сақтай алмады. Бетті жаппай аяқтаңыз.</p>':'<p>Бұл бақылаудың жауабы мен ұпайы тек осы браузерде сақталады. Басқа құрылғыда көрінбейді.</p>';
+  const ready=matchesTwo(secondItem(state));
+  const saved=secondRow(state,owner);
+  const notice=preview()?'<p>Әкімші режимі: нәтиже сақталмайды.</p>':
+   (storageFailed?'<p role="alert">Браузер көшірмені сақтамады. Бетті жаппаңыз.</p>':'')+
+   (attempt?.pending?'<p role="status">'+(sending?'Серверге жіберілуде…':esc(problem||'Нәтиже жіберілмеді.'))+'</p>'+(!sending?'<button type="button" data-uc2-retry>Қайта жіберу</button>':''):
+    '<p>Сервердегі соңғы нәтиже · '+resultTwo(saved)+'</p>'+(!ready?'<p>Бақылау уақытша қолжетімсіз. Әкімшіге хабарласыңыз.</p>':attempt?.finished&&!attempt.confirmed?'<p>Бұл бұрынғы нәтиже тек осы браузерде сақталған.</p>':'<p>Жауаптар аяқтаған соң серверге жіберіледі.</p>'));
+  if(!preview()&&!ready&&!attempt)return intro+notice;
   if(!attempt)return intro+'<section class="school-panel"><h2>Бақылау тақырыптары</h2><ul>'+Object.entries(CONTROL_TWO_TOPICS).map(([id,[title]])=>'<li>'+esc(title)+' · '+questions.filter(q=>q.topic===id).length+' сұрақ</li>').join('')+'</ul><p>Уақыт батырманы басқанда басталады. Аяқтаған соң қате және бос жауаптарға түсіндірме беріледі.</p>'+notice+'<button type="button" class="primary-button" data-control-two-start>Бақылауды бастау</button></section>';
   if(!attempt.finished)return intro+'<section class="school-panel"><div class="control-clock"><strong>Қалған уақыт: <span role="timer" data-control-two-clock>'+formatTime(remaining())+'</span></strong><span data-control-two-count>'+attempt.answers.filter(a=>a>=0).length+' / '+total+' жауап</span></div>'+notice+'<form data-control-two-form>'+questions.map((q,i)=>'<fieldset class="school-question"><legend>'+(i+1)+'. '+esc(q.question)+'</legend>'+q.options.map((o,j)=>'<label class="school-option"><input type="radio" name="'+q.id+'" data-control-two-answer="'+i+'" value="'+j+'" '+(attempt.answers[i]===j?'checked':'')+'>'+esc(o)+'</label>').join('')+'</fieldset>').join('')+'<p>Аяқтаған соң жауаптар өзгертілмейді.</p><button type="submit" class="primary-button">Бақылауды аяқтау</button></form></section>';
   const result=controlTwoResult(attempt.answers),missed=result.entries.map((q,i)=>({...q,number:i+1})).filter(q=>!q.correct);
@@ -439,11 +529,12 @@ function createSecondControl({state,render}){
    (missed.length?'<p>'+missed.length+' қате немесе бос жауап. Қайталау үшін тиісті тақырыпқа өтіңіз.</p>':'<p>Жарайсыз, барлық жауап дұрыс!</p>')+
    missed.map(q=>'<details class="school-review" open><summary>'+q.number+'. '+esc(q.question)+'</summary><p>Сіздің жауабыңыз: '+esc(q.options[q.answer]??'Жауап берілмеген')+'</p><p><strong>Дұрыс жауап: '+esc(q.options[q.correct_index])+'</strong></p><p>'+esc(q.explanation)+'</p><a data-control-two-topic href="#'+secondTopicId(q.topic)+'">Қайталау: '+esc(CONTROL_TWO_TOPICS[q.topic][0])+' →</a></details>').join('')+
    (topics.length?'<h3>Қайталауға арналған теория</h3>'+topics.map(id=>{const [title,body]=CONTROL_TWO_TOPICS[id];return '<section class="school-review" tabindex="-1" id="'+secondTopicId(id)+'"><h4>'+esc(title)+'</h4><p>'+esc(body)+'</p></section>';}).join(''):'')+
-   '<p><button type="button" class="primary-button" data-control-two-start>Қайта орындау · жаңа 30 минут</button></p></section>';
+   (attempt.pending?'':'<p><button type="button" class="primary-button" data-control-two-start>Қайта орындау · жаңа 30 минут</button></p>')+'</section>';
  }
  function bind(root){
   clearInterval(timer);timer=null;
   if(!state.user){load();return;}
+  root.querySelector('[data-uc2-retry]')?.addEventListener('click',()=>{send();render()});
   const form=root.querySelector('[data-control-two-form]'),clock=root.querySelector('[data-control-two-clock]');
   root.querySelector('[data-control-two-start]')?.addEventListener('click',start);
   root.querySelectorAll('[data-control-two-topic]').forEach(link=>link.addEventListener('click',event=>{
@@ -482,7 +573,7 @@ export function knowledgeCardData(state, history=[], userId=state.user?.id){
 }
 
 export function createUniversityControl({store,state,render,shell}){
- const second=createSecondControl({state,render});
+ const second=createSecondControl({state,render,store});
  let owner=null,attempt=null,draft=[],historyRows=[],loaded=false,loading=false,error='',status='',busy=false,offset=0,queue=Promise.resolve(),timer=null,finishing=false,expiredSent=false,cardUser='';
  function reset(){owner=state.user?.id;attempt=null;draft=[];historyRows=[];loaded=false;loading=false;error='';status='';busy=false;finishing=false;expiredSent=false;offset=0;cardUser='';}
  function syncOwner(){if(owner!==state.user?.id)reset();}
@@ -550,16 +641,16 @@ export function createUniversityControl({store,state,render,shell}){
   if(!loaded)return html+'<p>Нәтижелер жүктелуде…</p>';
   if(admin&&!cardUser)return html+'<h2>Білім алушылар</h2><p>Нақты нәтижелерді көру үшін студентті таңдаңыз.</p><div class="knowledge-students">'+students.map(([id,name])=>{
    const d=knowledgeCardData(state,historyRows,id);
-   return '<article><h3>'+esc(name)+'</h3><p>Аяқталған талпыныс: '+d.finished.length+'</p><p>Соңғы нәтиже: '+(d.latest?d.latest.score+' / 30':'Әлі тапсырмаған')+'</p><button data-card-open="'+esc(id)+'">Картаны ашу →</button></article>';
+   return '<article><h3>'+esc(name)+'</h3><p>1-бақылау · Талпыныс: '+d.finished.length+'</p><p>Соңғы нәтиже: '+(d.latest?d.latest.score+' / 30':'Әлі тапсырмаған')+'</p><p>2-бақылау · '+resultTwo(secondRow(state,id))+'</p><button data-card-open="'+esc(id)+'">Картаны ашу →</button></article>';
   }).join('')+'</div>';
   const userId=admin?cardUser:state.user.id,d=knowledgeCardData(state,historyRows,userId);
   if(admin)html+='<h2 class="knowledge-student-name">'+esc(names.get(userId)||'Білім алушы')+'</h2>';
-  html+='<div class="knowledge-summary"><article><span>Аяқталған талпыныс</span><strong>'+d.finished.length+'</strong></article><article><span>Соңғы нәтиже</span><strong>'+(d.latest?d.latest.score+' / 30':'—')+'</strong></article><article><span>Ең жақсы нәтиже</span><strong>'+(d.best!==null?d.best+' / 30':'—')+'</strong></article></div>';
+  html+='<div class="knowledge-summary"><article><span>1-бақылау · Талпыныс</span><strong>'+d.finished.length+'</strong></article><article><span>Соңғы нәтиже</span><strong>'+(d.latest?d.latest.score+' / 30':'—')+'</strong></article><article><span>Ең жақсы нәтиже</span><strong>'+(d.best!==null?d.best+' / 30':'—')+'</strong></article></div>';
   html+='<nav class="school-grades" aria-label="Білім картасының бөлімдері"><a href="#card-controls">Бақылаулар</a><a href="#card-lectures">Дәрістер</a><a href="#card-labs">Зертханалар</a><a href="#card-history">Талпыныстар тарихы</a></nav>';
-  html+='<section class="knowledge-section" id="card-controls"><h2>1. Ағымдық бақылаулар</h2><div class="knowledge-controls"><article><h3>1-ағымдық бақылау</h3><p>'+(d.latest?'Соңғы нәтиже: <strong>'+d.latest.score+' / 30</strong>':d.attempts.some(a=>!a.finished_at)?'Басталған · аяқталмаған':'Әлі тапсырылмаған')+'</p><p>30 сұрақ · 30 минут</p><a href="'+BASE+'/1">'+(admin?'Бақылауды қарау':d.attempts.some(a=>!a.finished_at)?'Жалғастыру →':'Бақылауды ашу →')+'</a></article><article><h3>2-ағымдық бақылау</h3><p>'+(!admin&&second.score()!==null?'Осы браузердегі нәтиже: <strong>'+second.score()+' / 30</strong>':'30 сұрақ · 30 минут')+'</p><a href="'+SECOND+'">Бақылауды ашу →</a></article></div></section>';
+  html+='<section class="knowledge-section" id="card-controls"><h2>1. Ағымдық бақылаулар</h2><div class="knowledge-controls"><article><h3>1-ағымдық бақылау</h3><p>'+(d.latest?'Соңғы нәтиже: <strong>'+d.latest.score+' / 30</strong>':d.attempts.some(a=>!a.finished_at)?'Басталған · аяқталмаған':'Әлі тапсырылмаған')+'</p><p>30 сұрақ · 30 минут</p><a href="'+BASE+'/1">'+(admin?'Бақылауды қарау':d.attempts.some(a=>!a.finished_at)?'Жалғастыру →':'Бақылауды ашу →')+'</a></article><article><h3>2-ағымдық бақылау</h3><p>'+(resultTwo(secondRow(state,userId)))+'</p><a href="'+SECOND+'">Бақылауды ашу →</a></article></div></section>';
   html+='<div id="card-lectures">'+readingGroup('2. Дәрістер',d.groups.lectures)+'</div><div id="card-labs">'+readingGroup('3. Зертханалық сабақтар',d.groups.labs)+'</div>';
   if(d.groups.materials.length)html+='<details class="knowledge-section"><summary>Қосымша материалдар және силлабус</summary>'+readingGroup('Қосымша материалдар',d.groups.materials)+'</details>';
-  html+='<section class="knowledge-section" id="card-history"><h2>4. Талпыныстар тарихы</h2><p>Жаңадан ескіге қарай. Жауаптар мен түсіндірмелерді ашып қараңыз.</p>'+(d.attempts.length?d.attempts.map((a,i)=>'<details class="school-review knowledge-attempt"><summary>Талпыныс '+(d.attempts.length-i)+' · '+(a.finished_at?a.score+' / 30':'Аяқталмаған')+' · '+esc(new Date(a.started_at).toLocaleString('kk-KZ'))+'</summary>'+(a.finished_at?review(a,true):'<p>Бұл талпыныс әлі аяқталмаған.</p>'+(admin?'':'<a href="'+BASE+'/1">Бақылауды жалғастыру →</a>'))+'</details>').join(''):'<p class="knowledge-empty">Әлі талпыныс жоқ.</p>')+'</section>';
+  html+='<section class="knowledge-section" id="card-history"><h2>4. Бірінші бақылаудың талпыныстары</h2><p>Жаңадан ескіге қарай. Жауаптар мен түсіндірмелерді ашып қараңыз.</p>'+(d.attempts.length?d.attempts.map((a,i)=>'<details class="school-review knowledge-attempt"><summary>Талпыныс '+(d.attempts.length-i)+' · '+(a.finished_at?a.score+' / 30':'Аяқталмаған')+' · '+esc(new Date(a.started_at).toLocaleString('kk-KZ'))+'</summary>'+(a.finished_at?review(a,true):'<p>Бұл талпыныс әлі аяқталмаған.</p>'+(admin?'':'<a href="'+BASE+'/1">Бақылауды жалғастыру →</a>'))+'</details>').join(''):'<p class="knowledge-empty">Әлі талпыныс жоқ.</p>')+'</section>';
   return html;
  }
  function route(path){syncOwner();if(![BASE,BASE+'/1',BASE+'/2',CARD].includes(path))return null;
@@ -596,7 +687,7 @@ export function createUniversityControl({store,state,render,shell}){
   list.append(link);
   }
  }
- function bind(root){clearInterval(timer);timer=null;second.bind(root);addExerciseLink(root);bindLectureSlido(root,{store,state});const host=root.querySelector('[data-university-control]');if(!host)return;syncOwner();
+ function bind(root){controlAdmin(root,state,store);clearInterval(timer);timer=null;second.bind(root);addExerciseLink(root);bindLectureSlido(root,{store,state});const host=root.querySelector('[data-university-control]');if(!host)return;syncOwner();
  host.querySelector('[data-card-user]')?.addEventListener('change',e=>{cardUser=e.target.value;render();});
  host.querySelectorAll('[data-card-open]').forEach(b=>b.addEventListener('click',()=>{cardUser=b.dataset.cardOpen;render();}));
  host.querySelector('[data-control-start]')?.addEventListener('click',()=>start(false));host.querySelector('[data-control-restart]')?.addEventListener('click',()=>start(true));
