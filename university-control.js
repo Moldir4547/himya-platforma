@@ -402,7 +402,9 @@ export function controlTwoResult(answers){
  return {entries,score:entries.filter(q=>q.correct).length};
 }
 
-const secondItem=state=>state.items?.find(i=>i.path===SECOND);
+const bankPath=SECOND+'/server-quiz';
+const secondItem=state=>state.items?.find(i=>i.path===bankPath)||state.items?.find(i=>i.path===SECOND);
+const emptyBank=i=>i?.is_published&&(!i.quiz_data||Object.keys(i.quiz_data).length===0||(Object.keys(i.quiz_data).length===1&&i.quiz_data.questions?.length===0));
 const matchesTwo=item=>item?.is_published&&item.quiz_data?.questions?.length===CONTROL_TWO_QUESTIONS.length&&CONTROL_TWO_QUESTIONS.every((q,i)=>{
  const p=item.quiz_data.questions[i];
  return p?.question===q.question&&p.correct_index===q.correct_index&&p.options?.length===q.options.length+1&&q.options.every((x,j)=>x===p.options[j]);
@@ -424,7 +426,7 @@ function controlAdmin(root,state,store){
  const item=secondItem(state);
  panel.innerHTML='<h2>2-ағымдық бақылау</h2><p role="status"></p><div data-uc2-body></div>';
  const status=panel.querySelector('p'),body=panel.querySelector('[data-uc2-body]');
- if(!item){
+ if(!item||(!matchesTwo(item)&&item.path===SECOND)){
  const parent=state.items.find(x=>x.path===BASE)||state.items.find(x=>x.path==='/universitet');
  if(!parent){status.textContent='Университет бөлімі табылмады.';return}
  body.innerHTML='<button type="button" class="primary-button">2-бақылауды серверге қосу</button>';
@@ -433,10 +435,12 @@ function controlAdmin(root,state,store){
  btn.disabled=true;status.textContent='Қосылуда…';
  try{
  const items=await store.listContent(true);
- const row=items.find(i=>i.path===SECOND)||await store.createContent({
- area:'university',parent_id:parent.id,title:'2-ағымдық бақылау',path:SECOND,sort_order:2,item_type:'lesson',is_published:true,
- quiz_data:{questions:CONTROL_TWO_QUESTIONS.map(q=>({...q,options:[...q.options,'Жауап берілмеді']}))}});
- if(!secondItem(state))state.items.push(row);draw();
+ const existing=items.find(i=>i.path===SECOND);
+ const quiz_data={questions:CONTROL_TWO_QUESTIONS.map(q=>({...q,options:[...q.options,'Жауап берілмеді']}))};
+ const row=items.find(i=>i.path===bankPath)||(matchesTwo(existing)?existing:emptyBank(existing)?await store.updateContent(existing.id,{quiz_data}):await store.createContent({
+ area:'university',parent_id:parent.id,title:'2-ағымдық бақылау',path:existing?bankPath:SECOND,sort_order:2,item_type:'lesson',is_published:true,quiz_data}));
+ const local=state.items.find(i=>i.id===row.id);
+ if(local)Object.assign(local,row);else state.items.push(row);draw();
  }catch(e){status.textContent='Қосылмады. '+e.message;btn.disabled=false;}
  };return;
  }
@@ -653,7 +657,7 @@ export function createUniversityControl({store,state,render,shell}){
   html+='<section class="knowledge-section" id="card-history"><h2>4. Бірінші бақылаудың талпыныстары</h2><p>Жаңадан ескіге қарай. Жауаптар мен түсіндірмелерді ашып қараңыз.</p>'+(d.attempts.length?d.attempts.map((a,i)=>'<details class="school-review knowledge-attempt"><summary>Талпыныс '+(d.attempts.length-i)+' · '+(a.finished_at?a.score+' / 30':'Аяқталмаған')+' · '+esc(new Date(a.started_at).toLocaleString('kk-KZ'))+'</summary>'+(a.finished_at?review(a,true):'<p>Бұл талпыныс әлі аяқталмаған.</p>'+(admin?'':'<a href="'+BASE+'/1">Бақылауды жалғастыру →</a>'))+'</details>').join(''):'<p class="knowledge-empty">Әлі талпыныс жоқ.</p>')+'</section>';
   return html;
  }
- function route(path){syncOwner();if(![BASE,BASE+'/1',BASE+'/2',CARD].includes(path))return null;
+ function route(path){syncOwner();if(path===bankPath)path=SECOND;if(![BASE,BASE+'/1',BASE+'/2',CARD].includes(path))return null;
  if(!state.user)return shell('<section class="school-path"><h1>Ағымдық бақылау</h1><p>Бақылауды орындап, нәтижені сақтау үшін кіріңіз.</p><a href="/login">Жүйеге кіру →</a></section>');
  let content='';if(path===CARD)content=card();else if(path===BASE)content='<h1>Ағымдық бақылау</h1><div class="school-cards"><a class="school-card" href="'+BASE+'/1"><h2>1-ағымдық бақылау</h2><p>Дәрістер мен зертханалар · 30 сұрақ · 30 минут</p><b>Бақылауды ашу →</b></a><a class="school-card" href="'+BASE+'/2"><h2>2-ағымдық бақылау</h2><p>30 сұрақ · 30 минут · Қатемен жұмыс және қысқа теория</p><b>Бақылауды ашу →</b></a><a class="school-card" href="'+missionsHref+'"><h2>Жалпы химия миссиялары</h2><p>Университет деңгейі · 4 бағыт, 20 тапсырма · оқулықтағы беттер мен түсіндірмелер</p><b>Миссияларды ашу →</b></a><a class="school-card" href="'+exercisesHref+'"><h2>Есептер мен жаттығулар</h2><p>БӨЖ және БӨОЖ · талданған үлгілер, жұмыс тақтасы және кітап тапсырмалары</p><b>Есептерді ашу →</b></a></div>';
  else if(path===SECOND)content=second.view();
