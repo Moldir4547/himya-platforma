@@ -1,16 +1,1 @@
-const addResearchLink = () => {
-  const nav = document.querySelector("#main-nav");
-  if (!nav || nav.querySelector("[data-research-link]")) return;
-  if (!nav.querySelector('a[href="/kabinet"]')) return;
-  const link = document.createElement("a");
-  link.dataset.researchLink = "true";
-  link.className = "nav-pill";
-  link.href = new URL("research-cabinet.html", document.baseURI).href;
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.textContent = "Зерттеуші кабинеті";
-  nav.insertBefore(link, nav.querySelector('a[href="/kabinet"]'));
-};
-const observer = new MutationObserver(addResearchLink);
-observer.observe(document.querySelector("#app") || document.documentElement, {childList:true,subtree:true});
-addResearchLink();
+const addResearchLink=()=>{const nav=document.querySelector('#main-nav');if(!nav)return;const anchor=[...nav.querySelectorAll('a')].find(a=>a.textContent.trim()==='Жеке кабинет');if(!anchor)return;for(const [id,file,title] of [['syllabus','syllabus-map.html','15 дәріс картасы'],['research','research-cabinet.html','Білім паспорты']]){if(nav.querySelector('[data-extra-link="'+id+'"]'))continue;const a=document.createElement('a');a.dataset.extraLink=id;a.href=new URL(file,document.baseURI).href;a.target='_blank';a.rel='noopener';a.textContent=title;nav.insertBefore(a,anchor);}};new MutationObserver(addResearchLink).observe(document.querySelector('#app')||document.documentElement,{childList:true,subtree:true});addResearchLink();
