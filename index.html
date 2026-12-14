@@ -35,14 +35,54 @@
     <link rel="stylesheet" href="teacher-journey.css" />
     <link rel="stylesheet" href="appearance.css?v=2af28d0" />
     <meta name="description" content="Химия мұғалімдері мен болашақ педагогтерге арналған платформа: мектеп білімін ЖОО деңгейінде тереңдету және оны оқушыға түсіндіру." />
-  </head>
+  <style>
+@media(max-width:720px),(max-height:540px){
+ html:has(.file-modal-backdrop),body:has(.file-modal-backdrop){overflow:hidden!important}
+ #app .file-modal-backdrop{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;padding:0!important;box-sizing:border-box;overflow:hidden!important}
+ #app .file-modal-backdrop .file-viewer{display:grid!important;grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);min-height:0!important;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;margin:0!important;border-radius:0!important;box-sizing:border-box}
+ #app .file-viewer>header,#app .file-viewer>footer{padding:8px 12px!important;gap:6px!important}
+ #app .file-viewer>header{padding-top:max(8px,env(safe-area-inset-top))!important}
+ #app .file-viewer>footer{padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+ #app .file-viewer>header>div{min-width:0}
+ #app .file-viewer #file-title{font-size:15px!important;line-height:1.25;max-height:3.75em;overflow:auto;overflow-wrap:anywhere}
+ #app .file-viewer .viewer-close{flex:none;min-width:44px;min-height:44px}
+ #app .file-viewer .viewer-canvas,#app .file-viewer .office-reader,#app .file-viewer iframe{min-height:0!important;min-width:0;max-height:100%;height:100%;box-sizing:border-box}
+ #app .file-viewer .viewer-canvas{padding:0!important}
+ #app #office-reader{overflow:auto;overscroll-behavior:contain}
+ #app .office-slide-toolbar{position:sticky;top:0;left:0;z-index:3;background:#edf2f7;align-items:center;padding:4px;flex-wrap:wrap}
+ #app .office-slide-toolbar span{display:none}
+ #app .slide-scale{color:white!important;background:#00696f!important;border:none;border-radius:10px;padding:9px 15px;min-height:44px;font:600 14px system-ui}
+ #app #office-reader.enlarged .office-slide{width:max(200%,720px);max-width:none}
+}
+@media(min-width:721px) and (min-height:541px){.slide-scale{display:none}}
+</style>
+</head>
   <body>
     <a class="skip-link" href="#main">Негізгі мазмұнға өту</a>
     <div id="app"></div>
     <script src="config.js"></script>
-    <script type="importmap">{"imports":{"./teacher-materials.js":"./teacher-materials.js?v=fceb170"}}</script>
+    <script type="importmap">{"imports":{"./university-control.js":"./university-control.js?v=7fe8d8b","./teacher-materials.js":"./teacher-materials.js?v=fceb170"}}</script>
     <script type="module" src="app.js"></script>
     <script type="module" src="research-nav.js?v=1d1e282"></script>
-  </body>
+  <script>
+ new MutationObserver(()=>{
+   const bar=document.querySelector('#office-reader .office-slide-toolbar');
+   if(!bar||bar.querySelector('.slide-scale'))return;
+   const reader=bar.closest('#office-reader'),button=document.createElement('button');
+   button.type='button';button.className='slide-scale';button.textContent='Үлкейту';
+   button.setAttribute('aria-pressed','false');
+   button.onclick=()=>{
+     const pos=reader.getBoundingClientRect().top+bar.offsetHeight;
+     const slide=[...reader.querySelectorAll('.office-slide')].find(el=>el.getBoundingClientRect().bottom>pos);
+     const large=reader.classList.toggle('enlarged');
+     button.textContent=large?'Кішірейту':'Үлкейту';
+     button.setAttribute('aria-pressed',String(large));
+     reader.scrollLeft=0;
+     if(slide)reader.scrollTop+=slide.getBoundingClientRect().top-pos;
+   };
+   bar.append(button);
+ }).observe(document.getElementById('app'),{subtree:true,childList:true});
+</script>
+</body>
 </html>
 
