@@ -34,7 +34,7 @@ function bench(l,s,task){
  const step=s.index+(task?1:0);
  const offset=task?Math.max(0,s.elapsedMs+(s.runningSince==null?0:Date.now()-s.runningSince)-task.at):0;
  const title=(task?l.steps[s.index]:l.steps[s.index-1])?.label||'Құралдарды дайындаңыз';
- return `<div class="cg-visual"><cb-bench-eight style="display:block" data-kind="${l.id}" data-step="${step}" data-duration="${task?.duration||0}" data-offset="${offset}" data-stop="${s.runningSince==null||s.finished?1:0}"><canvas width="1440" height="840" role="img" aria-label="${esc(l.title+' · '+title)}" style="display:block;width:100%;height:auto"></canvas></cb-bench-eight></div><p class="cg-scene-caption">${esc(title)}</p>${s.index===l.steps.length?'<p class="school-equation">'+esc(l.equation)+'</p>':''}`;
+ return `<div class="cg-visual"><cb-bench-eight style="display:block" data-kind="${l.id}" data-phase="${step}" data-duration="${task?.duration||0}" data-offset="${offset}" data-stop="${s.runningSince==null||s.finished?1:0}"><canvas width="1440" height="840" role="img" aria-label="${esc(l.title+' · '+title)}" style="display:block;width:100%;height:auto"></canvas></cb-bench-eight></div><p class="cg-scene-caption">${esc(title)}</p>${s.index===l.steps.length?'<p class="school-equation">'+esc(l.equation)+'</p>':''}`;
 }
 function paint(c,id,step,p,time){
  const metal=id==='g8-metals',closed=id==='g8-mass',hard=id==='g8-hardness',salt=id==='g8-salts';
@@ -158,7 +158,7 @@ if(typeof customElements!=='undefined'&&!customElements.get('cb-bench-eight')){
  customElements.define('cb-bench-eight',class extends HTMLElement{
   connectedCallback(){
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   const {kind,step,duration,offset,stop}=this.dataset;
+   const {kind,phase:step,duration,offset,stop}=this.dataset;
    let start=performance.now(),last=-100,repeat=false;
    const frame=now=>{
     if(!this.isConnected)return;
@@ -176,7 +176,7 @@ if(typeof customElements!=='undefined'&&!customElements.get('cb-bench-eight')){
    if(!Number(duration)&&Number(step)>0){
     const btn=document.createElement('button');btn.type='button';btn.textContent='↻ Қадамды баяу қайталау';
     btn.style.cssText='display:block;margin:8px auto 12px;padding:10px 16px;min-height:44px;background:#096c78;color:white;border-radius:12px;border:0;cursor:pointer';
-    btn.onclick=()=>{cancelAnimationFrame(this.anim);start=performance.now();last=-100;repeat=true;this.anim=requestAnimationFrame(frame)};
+    btn.onclick=e=>{e.stopPropagation();cancelAnimationFrame(this.anim);start=performance.now();last=-100;repeat=true;this.anim=requestAnimationFrame(frame)};
     this.append(btn);
    }
   }
