@@ -367,7 +367,7 @@ add('food','118','Қоректік заттар',sample('Картоп','dry pota
 add('breathing','118','Тыныс алу',sample('Әк суы A','clear',act('Бөлме ауасы','clear','Қысқа уақытта лайлану байқалмайды.','gas')),sample('Әк суы B','clear',act('Дем шығарған ауа','white lime','Көмірқышқыл газы көбірек болғандықтан әк суы тезірек лайланады.','gas')));
 list=benchBooks[1];
 add('atoms','22','Атом модельдері',...['Көміртек','Оттек'].map((n,i)=>sample(n,'atom',tool(i?'8 электрон':'6 электрон','atom e'+(i?8:6),'Электрондардың қабаттар бойынша таралуы — 2, '+(i?6:4)+'.'))));
-add('ratio','41','Тұнба мөлшері · 5 мл KOH, екі ерітінді де 0,5 М',...['1','2,5','3,5'].map((n,i)=>sample('KOH · '+String.fromCharCode(65+i),'clear',act(n+' мл CuSO₄',['clear blueppt thin','clear blueppt thick','aqua blueppt thick'][i],n+' мл CuSO₄. '+['Cu²⁺ толық жұмсалды, сілті артық.','Cu²⁺ пен OH⁻ мөлшерлерінің қатынасы 1:2.','Тұнба көбеймейді, артық Cu²⁺ ерітіндіні көгілдір етеді.'][i]))));
+add('ratio','41','Тұнба мөлшері · 5 мл KOH, екі ерітінді де 0,5 М',...['1','2,5','3,5'].map((n,i)=>sample('KOH · '+String.fromCharCode(65+i),'clear vol5',act(n+' мл CuSO₄',['clear blueppt thin vol6','clear blueppt thick vol7.5','aqua blueppt thick vol8.5'][i],n+' мл CuSO₄. '+['Cu²⁺ толық жұмсалды, сілті артық.','Cu²⁺ пен OH⁻ мөлшерлерінің қатынасы 1:2.','Тұнба көбеймейді, артық Cu²⁺ ерітіндіні көгілдір етеді.'][i]))));
 add('g8-metals','54','Металдар мен сұйылтылған қышқыл',zinc,sample('Темір','dry metal',act('HCl','green slow metal','Fe + 2HCl → FeCl₂ + H₂↑. Сутек баяу бөлінеді.')),sample('Мыс','dry copper',act('HCl','clear copper','Мыс сұйылтылған HCl-дан сутекті ығыстырмайды.')));
 add('activity','54','Металдардың белсенділігі',sample('CuSO₄','aqua',solid('Темір','green copper','Темірдің бетіне мыс қонады. Fe + CuSO₄ → FeSO₄ + Cu')),sample('AgNO₃','clear',solid('Мыс','aqua silver','Күміс кристалдары бөлінеді. Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag')));
 add('g8-energy','85','Жылу алмасу',sample('Су','clear',solid('KOH','clear ↑°C','Ерігенде жылу бөлінеді. Температура жоғарылайды.')),sample('Лимон қышқылы','clear',solid('NaHCO₃','clear gas ↓°C','Қоспа салқындайды, CO₂ бөлінеді.')));
@@ -385,7 +385,7 @@ add('g8-carbonate','197','Көмірқышқыл газы',chalk,sample('Әк с
 add('g8-hardness','207','Судың кермектігі',...['Кермек су','Қайнатылған су','Дистилденген су'].map((n,i)=>sample(n,'clear',act('Сабын ерітіндісі',['white little','clear foam','clear more'][i],['Сабын кальций және магний иондарымен ерімейтін тұздар түзеді.','Уақытша кермектік азайды. Көбік көбірек.','Көбік мол.'][i]))));
 add('g8-mass','','Жабық жүйе · қосымша модель',sample('Бөлек бөліктер','clear',tool('Ішкі бөлікті ашу','clear snow sealed','AgNO₃ пен NaCl ерітінділері араласты. AgCl тұнбаға түсті. Жабық жүйенің массасы өзгермеді.')));
 
-const colors={clear:'#98dff6',white:'#fcffff',aqua:'#24acf4',red:'#ff344d',pink:'#f40a90',purple:'#9747dc',green:'#a2dbac',yellow:'#ffca19',blue:'#295de3',gray:'#75818e'};
+const colors={clear:'#caeffa',white:'#fcffff',aqua:'#60c9f9',red:'#ff344d',pink:'#f40a90',purple:'#9747dc',green:'#a2dbac',yellow:'#ffca19',blue:'#295de3',gray:'#75818e'};
 function paint(canvas,view,action,t,count){
  const c=canvas.getContext('2d'),has=k=>view.split(' ').includes(k),cl=x=>Math.min(1,Math.max(0,x)),tau=2*Math.PI;
  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,200,250);
@@ -394,6 +394,7 @@ function paint(canvas,view,action,t,count){
  function line(x,y,X,Y,f,w=2){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=f;c.lineWidth=w;c.stroke()}
  function grad(x,w,...cs){let g=c.createLinearGradient(x,0,x+w,0);cs.forEach((f,i)=>g.addColorStop(i/(cs.length-1),f));return g}
  const a=action&&action.kind==='pour',p=cl((t-.2)/.34);
+ let surface=209;
  const glass=grad(40,120,'#5597c485','#ffffffab','#ffffff20','#ffffff15','#ffffff9e','#447db584');
  oval(105,231,75,10,'#13435c29');
  if(has('atom')){
@@ -402,9 +403,11 @@ function paint(canvas,view,action,t,count){
  if(has('goggles')){box(18,130,164,13,'#203e68',6);for(let x of [62,138]){oval(x,147,37,32,glass,'#2463ab');line(x-20,143,x-8,128,'white',6)}}
  else if(has('tube')){box(80,64,40,160,glass,18);oval(100,70,21,6,glass,'#3984ac');if(has('ok'))box(75,94,110,16,'#af6b30',6)}
  else if(!has('wax')){
- let y=has('dry')?218:has('full')?119:has('low')?192:163-9*Math.min(3,count);
+ const ml=Number(view.match(/vol([0-9.]+)/)?.[1]);
+ let y=ml?218-ml*11:has('dry')?218:has('full')?119:has('low')?192:163-9*Math.min(3,count);
 
- if(a&&t>=.21)y+=(action.prev.includes('dry')?218-y:9)*(1-p);
+ if(a&&t>=.21)y+=(ml?(ml-5)*11:action.prev.includes('dry')?218-y:9)*(1-p);
+ surface=y;
  const color=colors[view.split(' ')[0]]||colors.clear;
  box(40,99,120,129,glass,13);oval(100,217,60,12,glass,'#669bc5');
  if(y<218){
@@ -446,7 +449,7 @@ function paint(canvas,view,action,t,count){
  if(action.kind==='drop'){line(0,0,0,64,'#507ba7',8);box(-9,43,18,30,'#253864',8)}
  else{box(0,0,49,70,grad(0,49,'#5193b9aa','#fff','#78b4d5aa'),6);c.beginPath();c.rect(2,2,45,66);c.clip();c.rotate(-(.25+.96*Math.min(1,t*8,Math.max(0,(.58-t)*7))));box(-80,4+53*f,180,90,a?ink:'#eee',2)}
  c.restore();
- if(t>.12&&t<.51){const end=view.includes('dry')?209:Math.min(218,(has('full')?119:163-9*Math.min(count,3))+(action.prev.includes('dry')?62:9)*(1-p));
+ if(t>.12&&t<.51){const end=surface;
  if(a){let start=62+cl((t-.45)/.06)*(end-62),bottom=62+cl((t-.12)/.08)*(end-62);line(95,start,99,bottom,ink,7);line(94,start,98,bottom,'#ffffffbf',1.8)}
  else for(let i=0;i<(action.kind==='drop'?1:14);i++)oval(96+Math.sin(i)*8,64+(end-64)*((t*6+i*.34)%1)**2,3,4,action.kind==='drop'?ink:'#fff')}
  }
@@ -490,7 +493,7 @@ customElements.define('cb-mix',class extends HTMLElement{
  const names=[...new Set(lab.samples.flatMap(s=>s.actions.map(a=>a.name)))];
  names.forEach((n,j)=>{
  let b=document.createElement('button');b.draggable=true;b.setAttribute('aria-pressed','false');
- b.innerHTML=`<i style="--h:${['#09bac9','#f37148','#9757fc','#fcb018','#2176e4'][j%5]}"></i>${n}`;
+ b.innerHTML=`<i style="--h:${n.includes('CuSO₄')?'#1eb1ee':['#09bac9','#f37148','#9757fc','#fcb018','#2176e4'][j%5]}"></i>${n}`;
  b.onclick=()=>choose(n);b.ondragstart=e=>{choose(n);e.dataTransfer.setData('text/plain',n)};nav.append(b)});
  lab.samples.forEach((s,i)=>main.children[i].lastChild.textContent=s.name+(next(i)?'':' ✓'));
  }
