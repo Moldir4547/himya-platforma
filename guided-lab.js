@@ -35,8 +35,12 @@ function scene(l,s){
 function notebook(l,s){return '<section class="cg-notebook"><div class="cg-section-head"><h2>Менің бақылауларым</h2><span>Дайын жауап берілмейді</span></div>'+l.steps.map((st,i)=>'<details '+(i===selectedNote&&i<s.index?'open':'')+' class="cg-note '+(i<s.index?'available':'')+'"><summary>'+String(i+1).padStart(2,'0')+' · '+esc(st.label)+' <span>'+((s.notes[i]||'').trim()?'Жазба бар':'Жазылмаған')+'</span></summary><label>Қандай құбылыс байқадыңыз? Оны қалай түсіндіресіз?<textarea data-note="'+i+'" maxlength="500" '+(i>=s.index?'disabled':'')+' placeholder="'+(i>=s.index?'Бұл қадамды орындағаннан кейін ашылады.':'Өз бақылауыңызды жазыңыз: түсі, көпіршік, тұнба, температура немесе басқа өзгеріс.')+'">'+esc(s.notes[i])+'</textarea></label></details>').join('')+'<label class="cg-conclusion-label">Жұмыстың қорытындысы<textarea data-conclusion maxlength="1500" placeholder="Мақсатқа жеттіңіз бе? Қандай бақылау қорытындыңызды дәлелдейді?">'+esc(s.conclusion)+'</textarea></label><div class="cg-save-row"><button data-save>Бақылауларды сақтау</button><button class="cg-primary" data-finish '+(s.finished?'disabled':'')+'>'+(s.finished?'Есеп аяқталды ✓':'Есепті аяқтау')+'</button></div><p class="cg-save-status" data-save-status role="status">'+esc(storageStatus)+'</p><p class="cg-small">Бақылаулар аккаунтыңызға сақталады. Есепті өз нәтижелеріңізден қайта ашуға болады; әкімші есепті көре алады. Жасыл белгі ғылыми жауаптың дұрыстығын бағаламайды.</p>'+(s.previous?'<details class="cg-previous"><summary>Алдыңғы талпыныстың сақталған есебі</summary><p>Уақыт: '+clock(s.previous.elapsedMs)+'</p>'+s.previous.notes.map((n,i)=>n?'<p><b>'+esc(l.steps[i]?.label||'Бақылау')+'</b><br>'+esc(n)+'</p>':'').join('')+'<p>'+esc(s.previous.conclusion)+'</p></details>':'')+'</section>';}
 function render(){
  const prior=root.querySelector('cb-mix');const l=lab(),s=state();root.innerHTML='<header class="cg-header"><strong>ChemBridge <span>/ Виртуалды практикум</span></strong><span class="cg-demo">'+grade+'-сынып · зертханалық журнал</span></header><div class="cg-top"><label>Зертханалық жұмыс<select data-lab>'+LABS.map(x=>'<option value="'+x.id+'" '+(x.id===active?'selected':'')+'>'+esc(x.no+' · '+x.title)+'</option>').join('')+'</select></label><div class="cg-timer"><span>Жұмыс уақыты</span><output data-clock aria-live="off">'+clock(elapsed(s))+'</output><button data-pause '+(s.finished?'disabled':'')+'>'+(s.runningSince===null?'Жалғастыру':'Кідірту')+'</button></div></div><section class="cg-title"><span>'+l.no+' · '+esc(l.source||('оқулықтың '+l.pages+'-беті'))+'</span><h1>'+esc(l.title)+'</h1><p><b>Мақсаты:</b> '+esc(l.goal)+'</p></section><div class="cg-layout"><aside class="cg-tools"><h2>Құралдар мен реактивтер</h2><p>Үстелге қосу үшін «+» басыңыз немесе сүйреп апарыңыз.</p><div class="cg-tool-list">'+l.tools.map((t,i)=>'<button data-tool="'+i+'" draggable="true" aria-label="'+esc(t)+' үстелге қосу" '+(s.tools.includes(t)||task?'disabled':'')+'><span class="cg-tool-art" aria-hidden="true">'+(i%3===0?'▥':i%3===1?'◒':'▱')+'</span><span>'+esc(t)+'</span><b>'+(s.tools.includes(t)?'✓':'+')+'</b></button>').join('')+'</div><section class="cg-safety"><h3>Қауіпсіздік</h3><p>Барлық әрекет тек экранда орындалады. Реактивтердің дәмін татуға және ыдыстан тікелей иіскеуге болмайды.</p><p>'+esc(l.extra||'Нақты жұмысты тек мұғалімнің нұсқауымен орындаңыз. Құралдың бүтіндігін және орнықтылығын тексеріңіз.')+'</p></section></aside><section class="cg-bench" aria-label="Тәжірибе үстелі"><div class="cg-bench-top"><span>'+s.tools.length+'/'+l.tools.length+' құрал орналасты</span><button data-reset '+(task?'disabled':'')+'>'+(resetArmed?'Иә, жаңа талпыныс':'Қайта бастау')+'</button></div><div data-drop class="cg-drop">'+scene(l,s)+'</div><div class="cg-installed">'+s.tools.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><div class="cg-action"><strong>'+(s.index<l.steps.length?'Келесі әрекет':'Барлық әрекет орындалды')+'</strong><p>'+esc(l.steps[s.index]?.label||'Бақылаулар мен қорытындыны толықтырып, есепті аяқтаңыз.')+'</p><button class="cg-primary" data-perform '+(task||s.index>=l.steps.length||s.finished?'disabled':'')+'>'+(task?'Орындалуда…':'Осы әрекетті орындау')+'</button><progress data-action-progress max="100" value="0" '+(!task?'hidden':'')+'></progress><p class="cg-feedback" role="status">'+esc(flash)+'</p></div></section><aside class="cg-procedure"><h2>Жұмыстың орындалу реті</h2><p>'+s.index+' / '+l.steps.length+' қадам орындалды</p><ol>'+l.steps.map((st,i)=>'<li class="'+(i<s.index?'complete':i===s.index?'current':'waiting')+'"><button data-step="'+i+'" aria-label="'+(i+1)+'. '+esc(st.label)+'"><span class="cg-step-dot">'+(i<s.index?'✓':i+1)+'</span><span>'+esc(st.label)+'<small>'+(i<s.index?'Орындалды':i===s.index?'Қазір орындалады':'Кезегін күтеді')+'</small></span></button></li>').join('')+'</ol><p class="cg-legend"><span>✓</span> Жасыл белгі — тәжірибе қадамы орындалды. Жазбаның сақталуы төменде бөлек көрсетіледі.</p></aside></div>'+notebook(l,s)+'<footer class="cg-source">'+esc(host.source||'М.Қ. Оспанова, Қ.С. Аухадиева, Т.Г. Белоусова. «Химия», 7-сынып. Мектеп, 2025. Көріністер мен сценарийлер — платформалық бейімдеу. Модельдегі құбылыстар көрсетіледі; нақты лабораториялық өлшеу дәлдігі берілмейді.')+'</footer>';
- if([7,8].includes(Number(grade))){
+ if([7,8,9,10,11].includes(Number(grade))){
  const bench=prior?.getAttribute('lab')===l.id?prior:document.createElement('cb-mix');
+ if(!prior && !root.dataset.selectedLab && !new URLSearchParams(location.search).has('lab')){
+ const pick=new URLSearchParams(location.search).get('model')||({9:'g9-cations',10:'g10-bonds',11:'g11-aromatic'})[grade];
+ if(pick)bench.setAttribute('model',pick);
+ }
  bench.setAttribute('lab',l.id);bench.setAttribute('grade',grade);
  root.prepend(bench);
  }
@@ -337,7 +341,7 @@ if(typeof customElements!=='undefined'&&!customElements.get('cb-bench-seven')){
 
 // Independent practice bench. One row per sample, actions run in order.
 if(typeof customElements!=='undefined' && !customElements.get('cb-mix')){
-const benchBooks=[[],[]];
+const benchBooks=[[],[],[],[],[]];
 let list=benchBooks[0];
 const add=(id,page,title,...samples)=>list.push({id,page,title,samples});
 const sample=(name,initial,...actions)=>({name,initial,actions});
@@ -385,10 +389,93 @@ add('g8-carbonate','197','Көмірқышқыл газы',chalk,sample('Әк с
 add('g8-hardness','207','Судың кермектігі',...['Кермек су','Қайнатылған су','Дистилденген су'].map((n,i)=>sample(n,'clear',act('Сабын ерітіндісі',['white little','clear foam','clear more'][i],['Сабын кальций және магний иондарымен ерімейтін тұздар түзеді.','Уақытша кермектік азайды. Көбік көбірек.','Көбік мол.'][i]))));
 add('g8-mass','','Жабық жүйе · қосымша модель',sample('Бөлек бөліктер','clear',tool('Ішкі бөлікті ашу','clear snow sealed','AgNO₃ пен NaCl ерітінділері араласты. AgCl тұнбаға түсті. Жабық жүйенің массасы өзгермеді.')));
 
+// Textbook references use printed page numbers in the uploaded two-volume editions.
+const exp=(id,num,part,page,title,...ss)=>add(id,part+'-бөлім · '+page,'№'+num+' · '+title,...ss);
+const pair=(name,init,reagent,result,note,kind)=>sample(name,init,act(reagent,result,note,kind));
+const model=(name,code,note)=>sample(name,'mol '+code,tool('Құрастыру','mol '+code+' built',note));
+const ions=()=>[pair('Fe²⁺','green','NaOH','clear mint','Fe²⁺ + 2OH⁻ → Fe(OH)₂↓. Жасылдау тұнба ауада біртіндеп қоңырланады.'),pair('Fe³⁺','yellow','NaOH','clear rust','Fe³⁺ + 3OH⁻ → Fe(OH)₃↓'),sample('Cu²⁺','aqua',blue)];
+const halides=()=>['Cl⁻','Br⁻','I⁻'].map((x,i)=>pair(x,'clear','AgNO₃',['clear snow','clear cream','clear gold'][i],['AgCl — ақ тұнба.','AgBr — ақшыл сары тұнба.','AgI — сары тұнба.'][i]));
+const sulfate=()=>pair('SO₄²⁻','clear','BaCl₂','clear snow','Ba²⁺ + SO₄²⁻ → BaSO₄↓');
+const gasRate=()=>[pair('Zn · А','dry metal','5% HCl','clear slow metal','Газ баяуырақ бөлінеді.'),pair('Zn · B','dry metal','10% HCl','clear gas metal','Бірдей температурада және бірдей бет ауданында реакция жылдамырақ.')];
+const vinegar=()=>[pair('Mg','dry metal','CH₃COOH','clear gas metal','Магниймен әрекеттескенде сутек бөлінеді.'),pair('Na₂CO₃','clear','CH₃COOH','clear gas','Карбонатпен әрекеттескенде CO₂ бөлінеді.'),pair('NaOH + индикатор','pink','CH₃COOH','clear','Сілті бейтараптанғанда фенолфталеин түссізденеді.')];
+const n2=model('N₂','nitrogen','Екі азот атомын үштік байланыс ұстап тұр.');
+const ammonia=model('NH₃','ammonia','Үш N–H байланысы үшбұрышты пирамида түзеді.');
+const baseTest=pair('NH₄⁺','clear','NaOH','clear litmus','Сілті әсерінен бөлінетін аммиак ылғал қызыл лакмусты көгертеді.');
+const starch=pair('Крахмал','white','Йод','navy','Крахмал мен йод кешені қою көк түске боялады.','drop');
+const protein=pair('Нәруыз','clear','Қыздыру','white snow','Нәруыздың кеңістіктік құрылымы бұзылып, ұйынды пайда болды.','tool');
+const flow=pair('CuSO₄','aqua rods','Токты қосу','aqua plated rods','Катодта Cu²⁺ + 2e⁻ → Cu. Мыс анодтан ерітіндіге өтеді.','tool');
+const titrate=sample('NaOH + фенолфталеин','pink',act('HCl · 1 үлес','pink','Сілті әлі артық.'),act('HCl · 1 үлес','clear','Индикатор түссізденді. Осы модельде қышқыл мен сілтінің зат мөлшері теңесті.'));
+list=benchBooks[2];
+exp('g9-ph',1,1,41,'Ерітінділердің pH мәні',...['HCl','Су','NaOH'].map((x,i)=>pair(x,'clear','Әмбебап индикатор',['red','emerald','purple'][i],['Қышқыл орта, pH < 7.','25 °C-та бейтарап орта, pH = 7.','Сілтілік орта, pH > 7.'][i],'drop')));
+exp('g9-hydrolysis',2,1,42,'Тұздар гидролизі',...['AlCl₃','KCl','Na₂CO₃'].map((x,i)=>pair(x,'clear','Индикатор',['orange','emerald','blue'][i],['Al³⁺ гидролизі ортаны қышқыл етеді.','Бейтарапқа жуық орта.','CO₃²⁻ + H₂O ⇌ HCO₃⁻ + OH⁻. Сілтілік орта.'][i],'drop')));
+exp('g9-flame',3,1,53,'Жалын түстері',...['Li⁺','Na⁺','K⁺'].map((x,i)=>pair(x,'dry wire','Спектрді бақылау','dry wire flame '+['red','yellow','purple'][i],['Кармин қызыл','Ашық сары','Боз күлгін'][i]+' жалын.','tool')));
+exp('g9-cations',4,1,53,'Катиондарды тану',...ions());
+exp('g9-halides',5,1,54,'Аниондарды тану · галогенидтер',...halides());
+exp('g9-rate',6,1,62,'Концентрация мен жылдамдық',...gasRate());
+exp('g9-equilibrium',7,1,68,'Тепе-теңдіктің ығысуы',pair('NH₃ ерітіндісі + фенолфталеин','pink','NH₄Cl','clear','NH₄⁺ көбейгенде NH₃ + H₂O ⇌ NH₄⁺ + OH⁻ тепе-теңдігі солға ығысады.','solid'));
+exp('g9-calcium',8,1,116,'Кальцийдің қасиеттері',pair('Ca · A','dry metal','Су + фенолфталеин','pink gas','Ca(OH)₂ түзіледі, сутек бөлінеді.'),pair('Ca · B','dry metal','HCl','clear gas','Ca + 2HCl → CaCl₂ + H₂↑'));
+exp('g9-aluminium',9,1,116,'Алюминий мен қышқыл және сілті',...['HCl','NaOH'].map((x,i)=>pair('Al · '+(i?'B':'A'),'dry metal',x,'clear gas metal','Оксид қабаты еріген соң сутек бөлінеді. '+(i?'Ерітіндіде алюминат түзіледі.':'Ерітіндіде алюминий хлориді түзіледі.'))));
+exp('g9-hcl',10,2,66,'Тұз қышқылы',zinc,pair('MgO','dry chalk','HCl','clear','MgO + 2HCl → MgCl₂ + H₂O'));
+exp('g9-n2',11,2,66,'Азот молекуласы',n2);
+exp('g9-nh3',12,2,66,'Аммиак молекуласы',ammonia);
+exp('g9-nitric',13,2,66,'Азот қышқылы',pair('NaOH + фенолфталеин','pink','HNO₃','clear','HNO₃ + NaOH → NaNO₃ + H₂O. Индикатор түссізденді.'));
+exp('g9-bone',14,2,84,'Кальций тұздары',pair('Жұмыртқа қабығы','dry chalk','Сірке қышқылы','clear gas chalk','Қабықтағы кальций карбонатынан CO₂ бөлінеді.'));
+exp('g9-carbon',15,2,84,'Тағамдағы көміртек',pair('Глюкоза','dry crystal','Қыздыру моделі','dry black','Глюкоза термиялық ыдырағанда көмірленген қалдық қалады.','tool'));
+exp('g9-acetic',16,2,168,'Сірке қышқылы',...vinegar());
+exp('g9-protein',17,2,169,'Денатурация',protein);
+add('g9-precipitate','1-бөлім · 42','Ион алмасу',...ions().slice(1));
+add('g9-conductivity','','Электрөткізгіштік',...['NaCl ерітіндісі','Қант ерітіндісі'].map((x,i)=>pair(x,'clear rods','Тізбекті тұйықтау',i?'clear rods off':'clear rods on',i?'Қант иондарға ыдырамайды.':'Қозғалмалы иондар ток өткізеді.','tool')));
+add('g9-sulfate','1-бөлім · 54','Сульфат ионы',sulfate());
+add('g9-ammonium','','Аммоний ионы',baseTest);
+const catalysis=()=>[pair('H₂O₂ · A','clear','MnO₂','clear black gas','Оттек қарқынды бөлінеді.','solid'),pair('H₂O₂ · B','clear','Бақылау','clear','Катализаторсыз ыдырау баяу жүреді.','tool')];
+add('g9-catalyst','','Катализатор әсері',...catalysis());
+const iron=pair('CuSO₄','aqua','Fe','green copper','Fe + CuSO₄ → FeSO₄ + Cu. Қызғылт мыс бөлінді.','solid');
+add('g9-redox','','Орынбасу',iron);
+const gel=pair('Na₂SiO₃','clear','HCl','white lime','Гидратталған кремний диоксидінің гелі түзіледі.');
+add('g9-silicate','','Силикаттар',gel);
+list=benchBooks[3];
+exp('g10-bonds',1,1,86,'Ковалентті байланыс',n2,model('O₂','oxygen','Оттек молекуласында қос байланыс бар.'),model('Алмаз','diamond','Тор фрагментінде орталық көміртек төрт көрші атоммен байланысқан.'));
+exp('g10-catalyst',2,1,157,'Пероксидтің ыдырауы · салыстыру',pair('H₂O₂','clear','CuSO₄','aqua gas','Мыс иондары пероксидтің ыдырауын катализдей алады.'),catalysis()[1]);
+exp('g10-equilibrium',3,1,170,'Динамикалық тепе-теңдік',...['FeCl₃','KSCN'].map((x,i)=>pair('FeSCN²⁺ · '+(i?'B':'A'),'orange',x,'red','Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺. Қызыл түс қоюланады.')));
+exp('g10-chromatography',4,2,12,'Қағаз хроматографиясы',sample('Сия','paper',tool('Еріткішті көтеру','paper bands','Компоненттер әртүрлі жылдамдықпен қозғалып, жеке дақтарға бөлінді.')));
+exp('g10-halogens',5,2,25,'Галогенид иондары',...halides());
+exp('g10-alkaline',6,2,37,'ІІА топ элементтері',pair('Ca','dry metal','Су','white gas','Кальций сумен әрекеттесіп, сутек бөледі.'),pair('Mg','dry metal','Су','clear metal','Салқын суда магнийдің реакциясы өте баяу.'));
+exp('g10-organic',7,2,79,'Көмірсутек модельдері',model('Метан','methane','CH₄ пішіні тетраэдрлік.'),model('Этен','ethene','C₂H₄ молекуласы жазық. Екі көміртек арасында қос байланыс бар.'));
+exp('g10-unsaturated',8,2,139,'Қанықпаған байланыс',pair('Бром суы','orange','Этен','clear','Қос байланысқа бром қосылады, ерітінді түссізденеді.','gas'));
+exp('g10-alcohol',9,2,165,'Спирттерді салыстыру',pair('Cu(OH)₂ · A','clear blueppt','Глицерин','blue','Көпатомды спиртпен қанық көк кешен түзілді.'),pair('Cu(OH)₂ · B','clear blueppt','Этанол','clear blueppt','Тұнба ерімейді.'));
+add('g10-calorimetry','1-бөлім · 117','Бейтараптану жылуы',pair('HCl','clear','NaOH','clear ↑°C','H⁺ + OH⁻ → H₂O. Жылу бөлінді.'));
+add('g10-kinetics','1-бөлім · 157','Жылдамдықты салыстыру',...gasRate());
+add('g10-metals','1-бөлім · 205','Металдардың белсенділігі',iron,pair('FeSO₄','green','Cu','green copper','Мыс темірді ығыстырмайды.','solid'));
+add('g10-gas','','Сутек бөлінуі',zinc);
+add('g10-dissolution','','Еру жылуы',pair('Су','clear','KOH','clear ↑°C','Ерігенде жылу бөлінді.','solid'));
+add('g10-titration','','Перманганатпен титрлеу',sample('Қышқыл ортадағы Fe²⁺','green',act('KMnO₄','clear','Перманганат түссізденеді.','drop'),act('KMnO₄','blush','Әлсіз қызғылт түс сақталады. Титрлеудің соңғы нүктесі.','drop')));
+add('g10-electrolysis','','Электролиз',flow);
+add('g10-galvanic','','Гальваникалық жұп',pair('Zn және Cu · электролит','clear rods','Тұйықтау','clear rods on','Мырыш тотығады, электрондар сыртқы тізбекпен мысқа өтеді.','tool'));
+add('g10-softening','','Кермек суды жұмсарту',pair('CaCl₂','clear','Na₂CO₃','clear snow','Ca²⁺ + CO₃²⁻ → CaCO₃↓'));
+list=benchBooks[4];
+exp('g11-aromatic',1,1,17,'Ароматты сақина',model('Бензол','benzene','C₆H₆ · алты көміртек бір жазықтықта.'),model('Толуол','toluene','Бір сутек орнына метил тобы жалғанған.'));
+exp('g11-carboxyl',2,1,56,'Карбон қышқылдары',...vinegar());
+exp('g11-ester',3,1,57,'Эфир түзілуі',pair('Қышқыл мен спирт','clear','Реакция моделі','clear layer','Изоамил ацетаты суда нашар ериді. Сумен араластырғанда органикалық қабат жоғарыда бөлінеді.','tool'));
+exp('g11-amines',4,1,69,'Аммиак және аминдер',ammonia,model('Метиламин','amine','CH₃NH₂ · азотқа бір метил тобы жалғанған.'));
+exp('g11-amino',5,1,69,'Аминқышқылдарының құрылысы',model('Глицин','gly','α-көміртекте екі бірдей сутек бар.'),model('Аланин','ala','α-көміртекке төрт түрлі топ жалғанады. Бұл хиралдық орталық.'));
+exp('g11-amph',6,1,69,'Аминқышқылдарының ортасы',...['Глицин','Глутамин қышқылы'].map((x,i)=>pair(x,'clear','Әмбебап индикатор',i?'orange':'limegreen',i?'Қосымша карбоксил тобы қышқылдық қасиетті арттырады.':'Глицин ерітіндісінің ортасы әлсіз қышқылға жақын.','drop')));
+exp('g11-glucose',7,1,112,'Көмірсулар',starch,pair('Глюкоза + Cu(OH)₂','blue','Жылыту','clear brick','Cu₂O кірпіш қызыл тұнбаға түседі.','tool'));
+exp('g11-dna',8,1,113,'ДНҚ қос шиыршығы',model('ДНҚ · сұлба','dna','Қос тізбектің арасында A–T және G–C жұптары орналасады.'));
+exp('g11-polymer',9,1,133,'Полимерлену',model('Тізбек сұлбасы','poly','Мономерлер ковалентті байланыстар арқылы ортақ тізбекке бірігеді. Әр шар бір буынды көрсетеді.'));
+exp('g11-tin',10,1,175,'Қалайы және қорғасын тұздары',pair('SnCl₂','clear','Zn','clear silver','Zn + Sn²⁺ → Zn²⁺ + Sn.','solid'),pair('Pb²⁺','clear','SO₄²⁻','clear snow','PbSO₄ ақ тұнбасы. Тек виртуалды модель.'));
+exp('g11-ions',11,2,43,'Сапалық реакциялар',baseTest,sulfate());
+exp('g11-plating',12,2,103,'Мыспен қаптау',flow);
+exp('g11-complex',13,2,115,'Кешенді иондар',sample('CuSO₄','aqua',act('NH₃ ерітіндісі','clear blueppt','Аз мөлшерде көгілдір тұнба түзіледі.'),act('Артық NH₃','navy','Тұнба еріп, қанық көк аммин кешені түзіледі.')));
+add('g11-protein','1-бөлім · 113','Нәруыз реакциялары',protein,pair('Нәруыз + NaOH','clear','CuSO₄','purple','Биурет реакциясы күлгін түс береді.','drop'));
+add('g11-titration','2-бөлім · 68','Күшті негізді титрлеу',titrate);
+add('g11-ph','2-бөлім · 56','Сұйылту және pH',pair('HCl · pH 2','red','10 есе сұйылту','orange full','Идеалданған модельде pH ≈ 3.','tool'),pair('NaOH · pH 12','purple','10 есе сұйылту','blue full','25 °C-та pH ≈ 11.','tool'));
+add('g11-buffer','2-бөлім · 57','Буфердің әсері',pair('Су + индикатор','emerald','Аз мөлшерде HCl','orange','Судың pH мәні күрт төмендейді.','drop'),pair('Буфер + индикатор','emerald','Аз мөлшерде HCl','emerald','Буфер ерітіндісінің pH мәні аз өзгереді.','drop'));
+add('g11-silicate','','Силикаттар',gel);
+
 const colors={clear:'#caeffa',white:'#fcffff',aqua:'#60c9f9',red:'#ff344d',pink:'#f40a90',purple:'#9747dc',green:'#a2dbac',yellow:'#ffca19',blue:'#295de3',gray:'#75818e'};
 function paint(canvas,view,action,t,count){
  const c=canvas.getContext('2d'),has=k=>view.split(' ').includes(k),cl=x=>Math.min(1,Math.max(0,x)),tau=2*Math.PI;
- c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,200,250);
+ c.setTransform(2.4,0,0,2.4,0,0);c.clearRect(0,0,200,250);
  function oval(x,y,w,h,f,b){c.beginPath();c.ellipse(x,y,w,h,0,0,tau);if(f){c.fillStyle=f;c.fill()}if(b){c.strokeStyle=b;c.lineWidth=1.6;c.stroke()}}
  function box(x,y,w,h,f,r=0){c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
  function line(x,y,X,Y,f,w=2){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=f;c.lineWidth=w;c.stroke()}
@@ -455,13 +542,133 @@ function paint(canvas,view,action,t,count){
  }
 }
 
+// Software 3D renderer. World Y points up. Draw curved walls as two shells around the contents.
+Object.assign(colors,{orange:'#ff8727',navy:'#1537a6',emerald:'#00b977',blush:'#ffa6c8',limegreen:'#acd640'});
+function volume(canvas,view,action,t,count,camera){
+ const has=x=>view.split(' ').includes(x);
+ if(['atom','goggles','tube','wax','fire','mix','split','magnet','potato','starch'].some(has))return paint(canvas,view,action,t,count);
+ const c=canvas.getContext('2d'),{sin,cos,PI}=Math,turn=2*PI,cl=x=>Math.max(0,Math.min(x,1));
+ c.setTransform(canvas.width/240,0,0,canvas.height/300,0,0);c.clearRect(0,0,240,300);
+ let yaw=camera.yaw,tilt=camera.tilt,zoom=camera.zoom;
+ const ease=u=>cl(u)**2*(3-2*cl(u)),molecule=has('mol');
+ if(molecule&&action)yaw+=turn*ease(t);
+ function project([x,y,z]){
+ const X=x*cos(yaw)+z*sin(yaw),Z=z*cos(yaw)-x*sin(yaw),Y=y-(molecule?0:100),depth=Y*sin(tilt)+Z*cos(tilt),k=zoom*620/(680-depth);
+ return [120+X*k,(molecule?145:162)-(Y*cos(tilt)-Z*sin(tilt))*k,k,depth]}
+ function path(ps,fill,edge,w=1){c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(fill){c.closePath();c.fillStyle=fill;c.fill()}if(edge){c.lineWidth=w;c.strokeStyle=edge;c.stroke()}}
+ function gradient(x,X,stops){let g=c.createLinearGradient(x,0,X,0);stops.forEach((v,i)=>g.addColorStop(i/(stops.length-1),v));return g}
+ function disk(x,y,r,f,b){c.beginPath();c.arc(x,y,r,0,turn);c.fillStyle=f;c.fill();if(b){c.strokeStyle=b;c.lineWidth=.9;c.stroke()}}
+ function sphere(p,r,f,glass=false){
+ let [x,y,k]=project(p);r*=k;
+ const g=c.createRadialGradient(x-.34*r,y-.39*r,.04*r,x,y,r);
+ g.addColorStop(0,'white');g.addColorStop(.29,glass?'#ffffff25':f);g.addColorStop(.8,glass?'#328ab72b':f);g.addColorStop(1,glass?'#ffffffd9':'#11213f');
+ disk(x,y,r,g,glass?'#ffffffcf':'#12284650')}
+ function rod(p,q,w,f){let a=project(p),b=project(q);c.lineCap='round';path([a,b],null,f,w*a[2]);path([[a[0]-w*.15,a[1]-w*.15],[b[0]-w*.15,b[1]-w*.15]],null,'#ffffff63',w*.22)}
+ const world=(a,y,r=61)=>[r*cos(a),y,r*sin(a)];
+ const ring=(y,r=61,from=0,len=turn)=>Array.from({length:49},(_,j)=>project(world(yaw+from+len*j/48,y,r)));
+ const shell=(lo,hi,r,f,front=true)=>path([...ring(lo,r,front?0:PI,PI),...ring(hi,r,front?0:PI,PI).reverse()],f);
+ const shadow=c.createRadialGradient(127,253,3,127,253,99);shadow.addColorStop(0,'#04264785');shadow.addColorStop(1,'#24527d00');
+ c.save();c.translate(0,193);c.scale(1,.24);c.fillStyle=shadow;c.fillRect(0,145,240,225);c.restore();
+ if(molecule){
+ const key=view.split(' ')[1],nodes=[],edges=[],shade={C:'#344359',H:'#ebf4ff',O:'#ef3548',N:'#2676ea',A:'#f8b32d',T:'#12cda0',G:'#f55187',B:'#847aff'};
+ const atom=(el,x,y,z,parent=-1,n=1)=>{if(parent>=0)edges.push([parent,nodes.length,n]);nodes.push({el,p:[x,y,z]});return nodes.length-1};
+ const tetra=[[1,1,1],[-1,-1,1],[1,-1,-1],[-1,1,-1]];
+ if(key==='dna'){for(let i=0;i<16;i++){
+ let a=i*.59;for(let j=0;j<2;j++)atom(['A','T','G','B'][2*(i%2)+j],(j?-1:1)*49*cos(a),i*13-98,(j?-1:1)*49*sin(a),2*i+j-2);
+ edges.push([i*2,i*2+1,1])}}
+ else if(key==='poly'){for(let i=0;i<9;i++)atom(i%2?'T':'B',i*24-96,20*sin(i*1.8),24*cos(i*1.8),i-1)}
+ else if(['nitrogen','oxygen','ethene'].includes(key)){
+ let e=key==='ethene'?'C':key==='oxygen'?'O':'N';
+ atom(e,-30,0,0);atom(e,30,0,0,0,e==='N'?3:2);
+ if(e==='C')for(let d of [-1,1])for(let h of [-1,1])atom('H',d*56,h*45,0,d===1?1:0)}
+ else if(['benzene','toluene'].includes(key)){
+ let scale=key==='benzene'?1:.83;
+ for(let i=0;i<6;i++){let a=i*PI/3;atom('C',scale*58*cos(a)-9,scale*58*sin(a),0,i-1,i%2?2:1)}
+ edges.push([5,0,1]);for(let i=0;i<6;i++){let a=i*PI/3;atom(!i&&key==='toluene'?'C':'H',scale*101*cos(a)-9,scale*101*sin(a),0,i)}
+ if(key==='toluene')for(let j=0;j<3;j++)atom('H',89,32*cos(turn*j/3),32*sin(turn*j/3),6)}
+ else if(['ammonia','amine'].includes(key)){
+ atom('N',0,19,0);for(let j=0;j<3;j++){let a=j*turn/3;atom(!j&&key==='amine'?'C':'H',56*cos(a),-6,56*sin(a),0)}
+ if(key==='amine'){atom('H',88,19,0,1);atom('H',58,-29,33,1);atom('H',58,-29,-33,1)}}
+ else if(['ala','gly'].includes(key)){
+ atom('C',0,0,0);atom('N',-50,25,0,0);atom('H',-77,6,19,1);atom('H',-55,55,-12,1);atom('C',50,25,0,0);atom('O',56,70,0,4,2);atom('O',88,0,0,4);atom('H',87,-32,0,6);atom('H',0,-32,-39,0);
+ atom(key==='ala'?'C':'H',0,-32,39,0);if(key==='ala'){atom('H',0,-14,78,9);atom('H',33,-56,36,9);atom('H',-33,-56,36,9)}}
+ else{atom('C',0,0,0);tetra.forEach(d=>atom(key==='diamond'?'C':'H',...d.map(n=>n*39),0))}
+ const phase=has('built')?action?ease((t-.12)/.67):1:0;
+ nodes.forEach((o,i)=>{o.p=o.p.map((v,j)=>v*phase+(1-phase)*[Math.cos(i*2.4)*88,Math.sin(i*2.4)*89,32*cos(i*1.2)][j])});
+ const queue=[];
+ for(let [a,b,n] of edges){let P=nodes[a].p,Q=nodes[b].p;if(phase<.5)continue;
+ for(let j=0;j<n;j++){let off=(j-(n-1)*.5)*9,dx=Q[0]-P[0],dy=Q[1]-P[1],len=Math.hypot(dx,dy)||1;
+ let shift=([x,y,z])=>[x+dy*off/len,y-dx*off/len,z];queue.push([(project(P)[3]+project(Q)[3])/2-3,()=>rod(shift(P),shift(Q),n>1?5:7,'#7e96b0')])}}
+ nodes.forEach(({el,p})=>queue.push([project(p)[3]+10,()=>sphere(p,key==='dna'?7:el==='H'?11:18,shade[el])]));
+ queue.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());return}
+ const fluid=colors[view.split(' ')[0]]||colors.clear;
+ const ml=Number(view.match(/vol([0-9.]+)/)?.[1]);
+ const level=(str,k)=>str.includes('dry')?5:str.includes('full')?122:str.includes('low')?32:str.includes('paper')?22:str.includes('vol')?Number(str.match(/vol([0-9.]+)/)[1])*12:67+Math.min(k,3)*11;
+ const pouring=action?.kind==='pour',progress=cl((t-.2)/.39);
+ let height=level(view,count);
+ if(pouring&&t>=.21)height=level(action.prev,count-1)*(1-progress)+height*progress;
+ if(action?.name==='Буландыру')height=5+65*(1-ease(t/.8));
+ const glass=gradient(47,193,['#4e82a870','#ffffff98','#bde6f221','#ffffff06','#ffffff22','#ffffff66','#24548578']);
+ shell(0,146,64,glass,false);path(ring(0,64),'#84bfd346','#618cb9',2);path(ring(4,61),'#b1dcf57a','#ffffffc0',2);
+ if(height>5){
+ let g=gradient(52,186,[fluid+'eb',fluid+'80',fluid+'c7',fluid+'fa']);
+ shell(5,height,60,g,false);shell(5,height,60,g);path(ring(height,60),fluid+'bd','#ffffffd4',1.5);
+ path(ring(height-2,60,0,PI),null,fluid,2);
+ if(has('layer')){shell(height,height+24,60,'#ffdf7ea6');path(ring(height+24,60),'#fff4a8ce','#fff')}
+ if(pouring&&progress>0&&progress<1)path(ring(height+1,8+43*(progress*4%1)),null,'#ffffffce',1.8);
+ }
+ const ppt={snow:'#ffffff',lime:'#f7fbff',mint:'#75bd95',rust:'#aa502d',blueppt:'#219bff',gold:'#ffe045',cream:'#fff3bf',brick:'#cf4922'};
+ const deposit=ppt[Object.keys(ppt).find(has)];
+ if(deposit){
+ const u=action&&!action.prev.includes(Object.keys(ppt).find(has))?ease((t-.33)/.64):1;
+ const h=(has('thin')?8:has('thick')?21:15)*u;
+ shell(5,5+h,59,deposit);path(ring(5+h,59),deposit);
+ for(let i=0;i<150;i++){let a=i*2.4,r=Math.sqrt(i/150)*55,dy=(sin(i*17)+1)*.47;
+ let [x,y,k]=project(world(a+t*(1-u),7+h+(1-u)*(height-h-10)*dy,r));disk(x,y,k*(2+2*dy),deposit+'99')}
+ }
+ let solids={metal:'#83909a',chalk:'#f5f6ea',copper:'#d5723a',silver:'#d7e0e6',black:'#263444',crystal:'#fafafa',sand:'#ba8443'};
+ for(let key in solids)if(has(key))for(let i=0;i<41;i++)sphere(world(2.4*i,10+4*sin(i),Math.sqrt(i/41)*48),4+i%4,solids[key]);
+ if(has('gas')||has('slow')||has('boil')||action?.kind==='gas'&&t<.85){
+ for(let i=0;i<(has('slow')?6:29);i++){let u=(i*.618+t*(i%3+2))%1;sphere(world(i*2.4+.09*sin(t*28+i),10+u*(height-11),13+i%32),1.7+u*3,'#ffffff',true)}}
+ if(has('boil')||action?.name==='Буландыру')for(let i=0;i<65;i++){
+ let u=(i*.413+t*1.9)%1,[x,y]=project(world(i+u,132+u*112,20+12*sin(i+u*8)));c.globalAlpha=.12*(1-u);disk(x,y,9+u*14,'white')}c.globalAlpha=1;
+ if(has('foam')||has('more')||has('little'))for(let i=0;i<(has('more')?150:has('foam')?74:12);i++)sphere(world(i*2.4,height+Math.floor(i/33)*8,Math.sqrt(i%33/33)*54),6,'#fff',true);
+ if(has('rods')){
+ for(let s of [-1,1])rod([s*32,30,0],[s*32,176,0],12,s===1&&has('plated')?'#de7848':'#5b6778');
+ path([project([-32,176,0]),project([-32,198,0]),project([32,198,0]),project([32,176,0])],null,'#194168',3);sphere([0,198,0],14,has('on')?'#ffce08':'#9aaabb')}
+ if(has('litmus'))rod([-30,162,0],[30,162,0],12,'#2367ec');
+ if(has('paper')){
+ let v=has('bands')?(action?ease((t-.15)/.76):1):0;
+ path([[-26,14,0],[26,14,0],[26,192,0],[-26,192,0]].map(project),'#fffcf2','#cebfa3');
+ for(let i=0;i<3;i++)sphere([0,39+v*(34+41*i),1],7,v?['#e74392','#137cef','#ffaf20'][i]:'#202051')}
+ if(has('wire')){rod([-46,40,0],[15,43,0],4,'#6e7885');if(has('flame')){let [x,y]=project([11,45,0]);for(let i=1;i<27;i++)disk(x+3*sin(t*33+i*.1),y-i*3,18-i*.62,colors[view.split(' ').at(-1)]+'50')}}
+ shell(0,146,64,glass);path(ring(147,66),null,'#4979a8',3.8);path(ring(148,66),null,'#fff',2.4);
+ for(let a of [0,PI])path([project(world(yaw+a,0,64)),project(world(yaw+a,145,64))],null,'#427c9aac',1.5);
+ for(let j=0;j<11;j++){let a=1.05-yaw;if(sin(a)>0)path(ring(20+j*11,64,a,j%2?.14:.29),null,'#386687b0',1.3)}
+ for(let a of [2.47,.48])path([project(world(yaw+a,16,64)),project(world(yaw+a,136,64))],null,'#ffffffa8',a>1?5:2);
+ const tip=project(world(.35,149,73));path([project(world(.17,148,65)),tip,project(world(.53,148,65))],'#ffffffb3','#507dab',1.5);
+ if(has('sealed'))path(ring(148,66),'#253d65');
+ if(view.includes('°C')){c.fillStyle='#123562';c.font='bold 17px system-ui';c.textAlign='center';c.fillText(view.split(' ').pop(),120,39)}
+ if(action&&t<.62&&['pour','solid','drop'].includes(action.kind)){
+ let ink=action.name.includes('CuSO')?'#36a9e8':action.name.includes('Йод')?'#965828':'#78c8eb',u=ease(t/.13)*(1-ease((t-.48)/.14));
+ const lip=project([0,185,0]),end=project([0,height,0]);
+ if(t>.13&&t<.58){
+ let top=ease((t-.49)/.09),bottom=ease((t-.13)/.08);
+ if(pouring){let y=lip[1]+top*(end[1]-lip[1]),Y=lip[1]+bottom*(end[1]-lip[1]);path([[lip[0],y],[end[0],Y]],null,ink,7);path([[lip[0]-2,y],[end[0]-2,Y]],null,'#ffffffbf',2)}
+ else for(let i=0;i<(action.kind==='drop'?1:14);i++)sphere([sin(i)*7,185-(185-height)*((t*6+i*.43)%1)**2,0],3.8,action.kind==='drop'?ink:'#fff')}
+ c.save();c.translate(...lip.slice(0,2));c.rotate(.5+u*.73);
+ if(action.kind==='drop'){path([[0,0],[0,60]],null,'#214473',7);path([[0,41],[0,61]],null,'#437ee5',17)}
+ else{c.beginPath();c.roundRect(0,0,43,65,6);c.fillStyle=gradient(0,43,['#75b9de','#f0fbff','#a9d4ef']);c.fill();c.strokeStyle='#578cb2';c.lineWidth=1.4;c.stroke();c.clip();c.rotate(-.5-u*.73);c.fillStyle=pouring?ink:'#fff';c.fillRect(-80,3+61*progress,165,90)}
+ c.restore()}
+}
+
 customElements.define('cb-mix',class extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'})}
  disconnectedCallback(){cancelAnimationFrame(this.frame);this.busy=false}
  connectedCallback(){
  const books=benchBooks[Number(this.getAttribute('grade'))-7];if(!books)return;
  const root=this.shadowRoot;
- if(root.firstChild){this.draw();return}
+ if(root.firstChild){this.resume?.();return}
  root.innerHTML=`<style>
  :host{display:block;margin:16px 0;color:#102f55;font:500 15px/1.45 system-ui;text-align:left}
  *{box-sizing:border-box}article{border-radius:23px;overflow:hidden;background:#f3faff;border:1px solid #bfddf6;box-shadow:0 7px 22px #143b6e13}
@@ -477,16 +684,33 @@ customElements.define('cb-mix',class extends HTMLElement{
  canvas{width:100%;display:block}main span{display:block;background:#ffffffdf;border-radius:12px;padding:6px 2px}
  main button:hover span{background:#253f95;color:white}footer{padding:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}output{flex:1;min-width:min(200px,100%);overflow-wrap:anywhere}footer button{background:#143d71;color:white}
  p{margin:0;padding:8px 14px 0;text-align:center;font-size:14px}
+ aside{background:#163556;display:flex;gap:6px;align-items:center;justify-content:center;padding:8px;flex-wrap:wrap}aside b{color:#62efdf;font-weight:900;letter-spacing:2px;margin-right:6px}
+ aside button{min-width:41px;min-height:40px;background:#ffffff1c;color:#fff;padding:6px 11px;font-size:14px;border:1px solid #ffffff20}
+ aside button:hover,aside button:focus-visible{background:#117890;color:white}
+ main{position:relative;background:radial-gradient(ellipse at 50% 39%,#f4fcffcc,transparent 64%),linear-gradient(90deg,#26609c1a,#fff4 25%,#a6c9f31c 53%,#fff3 82%,#2475a126),linear-gradient(#a6d7ef,#d5ebf3 63%,#99baca 64%,#e2f9ff);padding-top:0}
+ canvas{touch-action:pan-y}main button:only-child{max-width:305px}main span{box-shadow:0 3px 8px #0c344c18}
+ @media(max-width:520px){aside{gap:4px}aside button{min-width:34px;padding:6px;font-size:13px}aside b{margin:0}header{padding:12px}nav button{font-size:14px}main:has(button:nth-child(3)){flex-wrap:wrap;gap:7px}main:has(button:nth-child(3)) button{flex:0 0 47%}}
  </style><article><header><small>CHEMBRIDGE　 /　 ${this.getAttribute('grade')}-СЫНЫП　 ·　 ЕРКІН ТӘЖІРИБЕ</small><strong>Өзің тәжірибе жаса</strong><select aria-label="Еркін тәжірибе">${books.map(l=>`<option value="${l.id}">${l.page?l.page+'-бет · ':''}${l.title}</option>`).join('')}</select></header>
- <p>Реактивті не құралды таңда да, үлгіні бас. Компьютерде сүйреп апаруға болады.</p>
- <nav></nav><main></main><footer><output aria-live="polite"></output><button>↻ Қайта бастау</button></footer>
+ <p>Реактивті не құралды таңда да, үлгіні бас. Үлгіні бұру үшін жанға сырғыт.</p>
+ <nav></nav><aside aria-label="Көріністі басқару"><b>3D</b><button aria-label="Солға бұру">↶</button><button aria-label="Оңға бұру">↷</button><button aria-label="Жоғарыдан қарау">Үстінен</button><button aria-label="Жақындату">＋</button><button aria-label="Алыстату">−</button><button aria-label="Бастапқы көрініс">Бастапқы</button></aside><main></main><footer><output aria-live="polite"></output><button>↻ Қайта бастау</button></footer>
  <div style="padding:0 14px 12px"><small>Оқулық бойынша ықшамдалған модель. Уақыт пен көлем шартты. Журналға баға қойылмайды.</small></div></article>`;
  const q=s=>root.querySelector(s),sel=q('select'),nav=q('nav'),main=q('main'),out=q('output');
- sel.value=this.getAttribute('lab');if(!sel.value)sel.selectedIndex=0;
+ sel.value=this.getAttribute('model')||this.getAttribute('lab');if(!sel.value)sel.selectedIndex=0;
  let lab,steps,selected;
+ const home=()=>({yaw:-.24,tilt:.32,zoom:1}),camera=home();
+ const display=(...args)=>volume(...args,camera);
+ const rotate=(dx,dy=0)=>{camera.yaw+=dx;camera.tilt=Math.max(.11,Math.min(1.33,camera.tilt+dy));if(!this.busy)this.draw()};
+ const controls=q('aside');
+ [...controls.children].slice(1).forEach((btn,i)=>btn.onclick=()=>{
+ if(i===0||i===1)return rotate(i?Math.PI/6:-Math.PI/6);
+ if(i===2)camera.tilt=camera.tilt>1?.32:1.3;
+ if(i===3||i===4)camera.zoom=Math.min(1.32,Math.max(.78,camera.zoom+(i===3?.12:-.12)));
+ if(i===5)Object.assign(camera,home());
+ if(!this.busy)this.draw()
+ });
  const next=i=>lab.samples[i].actions[steps[i]];
  const view=i=>steps[i]?lab.samples[i].actions[steps[i]-1].view:lab.samples[i].initial;
- this.draw=()=>lab.samples.forEach((s,i)=>paint(main.children[i].firstChild,view(i),null,1,steps[i]));
+ this.draw=()=>lab.samples.forEach((s,i)=>display(main.children[i].firstChild,view(i),null,1,steps[i]));
  const choose=n=>{if(this.busy)return;selected=n;for(let b of nav.children)b.setAttribute('aria-pressed',b.textContent===n);out.textContent=n+' таңдалды. Үлгіні бас.'};
  function refresh(){
  nav.replaceChildren();
@@ -510,18 +734,27 @@ customElements.define('cb-mix',class extends HTMLElement{
  const tick=now=>{
  let t=Math.min(1,(now-start)/duration);
  const before=t<(a.name==='Буландыру'?.81:a.kind==='tool'?.12:.21);
- paint(canvas,before?prev:a.view,{...a,prev},t,steps[i]-Number(before));
+ display(canvas,before?prev:a.view,{...a,prev},t,steps[i]-Number(before));
  if(t<1)this.frame=requestAnimationFrame(tick);
  else{this.busy=false;selected='';this.draw();refresh();out.textContent=s.name+' · '+a.note+(lab.samples.every((_,j)=>!next(j))?' ✓ Тәжірибе аяқталды.':'')}
  };this.frame=requestAnimationFrame(tick)
  };
  const reset=()=>{
  cancelAnimationFrame(this.frame);this.busy=false;selected='';lab=books[sel.selectedIndex];steps=lab.samples.map(()=>0);
- main.replaceChildren();lab.samples.forEach((s,i)=>{
- const b=document.createElement('button');b.innerHTML='<canvas width="400" height="500"></canvas><span></span>';
- b.onclick=()=>apply(i);b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();apply(i)};main.append(b)});
+ Object.assign(camera,home());
+ controls.hidden=['safety','mixture','candle','combustion','atoms'].includes(lab.id);
+ controls.style.display=controls.hidden?'none':'flex';
+ q('p').textContent=controls.hidden?'Құралды таңдап, үлгіні бас.':lab.samples[0].initial.startsWith('mol ')?'«Құрастыру» батырмасын, содан кейін молекуланы бас. Модельді саусақпен не тінтуірмен бұра аласың.':'Реактивті не құралды таңда да, үлгіні бас. Ыдысты бұру үшін жанға сырғыт.';
+ main.replaceChildren();main.scrollLeft=0;lab.samples.forEach((s,i)=>{
+ const b=document.createElement('button');b.innerHTML='<canvas width="480" height="600"></canvas><span></span>';
+ let start=null,moved=false;
+ b.onpointerdown=e=>{moved=false;if(!controls.hidden&&!this.busy){start=[e.clientX,e.clientY];b.setPointerCapture?.(e.pointerId)}};
+ b.onpointermove=e=>{if(!start)return;const dx=e.clientX-start[0],dy=e.clientY-start[1];if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;rotate(dx*.016,dy*.009);start=[e.clientX,e.clientY]};
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{start=null};
+ b.onclick=e=>{if(!moved||!e?.detail)apply(i);moved=false};b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();apply(i)};main.append(b)});
  refresh();this.draw();out.textContent='Бірінші қадам · '+next(0).name+' → '+lab.samples[0].name;
  };
+ this.resume=()=>{selected='';refresh();this.draw();out.textContent=lab.samples.every((_,i)=>!next(i))?'Тәжірибе аяқталды.':'Тәжірибені жалғастыр.'};
  q('footer button').onclick=sel.onchange=reset;reset();
  }
 });
