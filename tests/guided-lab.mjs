@@ -9,3 +9,6 @@ for(const l of LABS)test(l.id+' sequence, tools, journal and clock restoration',
  const restored=validRecord(l,JSON.parse(JSON.stringify(r)));assert.equal(restored.finished,true);assert.deepEqual(restored.notes,r.notes);assert.equal(restored.runningSince,null);assert.equal(restored.elapsedMs,64250);
  assert.equal(validRecord(l,{...r,notes:[]}).finished,false);assert.equal(elapsed({...r,elapsedMs:1000,runningSince:500},2500),3000);assert.equal(elapsed({...r,elapsedMs:1000,runningSince:null},2500),1000);
 });
+
+
+import "./grade7-orbit.mjs";

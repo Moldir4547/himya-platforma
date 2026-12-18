@@ -13,8 +13,8 @@ test('five teacher tracks connect real school lessons with university depth, exp
  assert.match(TEACHING_TRACKS.find(t=>t.id==='solutions').why,/100 г/);
  assert.match(TEACHING_TRACKS.find(t=>t.id==='redox').why,/Fe²⁺ → Fe³⁺ \+ e⁻/);
  const home=teacherHome({user:null});
- assert.match(home,/Мектептен — ЖОО-ға/);assert.match(home,/Химияны бірге тереңдетейік/);
- assert.ok(home.includes(JOURNEY_PATH));assert.equal((home.match(/class="direction-card /g)||[]).length,3);
+ assert.match(home,/Мектеп – ЖОО – Ғылыми зерттеу/);assert.match(home,/Мектепте меңгерген химия ұғымдарын университетте тереңдетіп/);
+ assert.ok(home.includes(JOURNEY_PATH));const cards=home.match(/<div class="cbRow">([\s\S]*?)<\/div>/)?.[1];assert.ok(cards);assert.deepEqual([...cards.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),["/mektep","/sabaktastyk-kopiri","/universitet"]);
 });
 test('coverage audit uses real grade/topic files and excludes unpublished, wrong grade, orphan and unrelated documents',()=>{
  const state={items:[

@@ -17,7 +17,7 @@ test('eight continuity routes have valid school anchors, explicit progression an
  assert.match(html,/8\.1\.4\.1/);assert.match(html,/тәуелсіз сарапшы растаған жоқ/);
  assert.match(html,/KazNEB/);
  assert.match(html,/Баешова/);assert.match(html,/барлық тарауы бойынша салыстыру әлі жасалмаған/);
- assert.match(teacherHome({}),/Білім баспалдағын ашу/);
+ assert.match(teacherHome({}),/href="\/sabaktastyk-kopiri#continuity-ladder">Сабақтастық картасы<\/a>/);
  assert.doesNotMatch(teacherHome({}),/data-cb-topic/);
  assert.match(bridgeModuleView(),/Сабақтастық көпірі/);
  assert.match(bridgeModuleView(),/Нақты не күрделенеді/);

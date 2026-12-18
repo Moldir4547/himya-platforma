@@ -4,7 +4,7 @@ import {fresh,validRecord,elapsed,completeStep} from './guided-lab-model.js';
 export function mountGuidedLab(root,host){
 'use strict';
 const LABS=host.labs||DEFAULT_LABS,grade=host.grade||7;
-let disposed=false;
+let disposed=false;let visualMode='space';const cameraByLab=new Map();
 const $=sel=>root.querySelector(sel);
 const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copy=o=>JSON.parse(JSON.stringify(o));
@@ -30,11 +30,11 @@ async function save(explicit=false){
 function showStorage(){const el=$('[data-save-status]');if(el)el.textContent=storageStatus;const b=$('[data-save]');if(b)b.disabled=saveBusy;}
 function scene(l,s){
  if(host.scene)return host.scene(l,s,task);
- return bench(l,s,task);
+ return Number(grade)===7?gradeSevenView(l,s,task,visualMode):bench(l,s,task);
 }
 function notebook(l,s){return '<section class="cg-notebook"><div class="cg-section-head"><h2>Менің бақылауларым</h2><span>Дайын жауап берілмейді</span></div>'+l.steps.map((st,i)=>'<details '+(i===selectedNote&&i<s.index?'open':'')+' class="cg-note '+(i<s.index?'available':'')+'"><summary>'+String(i+1).padStart(2,'0')+' · '+esc(st.label)+' <span>'+((s.notes[i]||'').trim()?'Жазба бар':'Жазылмаған')+'</span></summary><label>Қандай құбылыс байқадыңыз? Оны қалай түсіндіресіз?<textarea data-note="'+i+'" maxlength="500" '+(i>=s.index?'disabled':'')+' placeholder="'+(i>=s.index?'Бұл қадамды орындағаннан кейін ашылады.':'Өз бақылауыңызды жазыңыз: түсі, көпіршік, тұнба, температура немесе басқа өзгеріс.')+'">'+esc(s.notes[i])+'</textarea></label></details>').join('')+'<label class="cg-conclusion-label">Жұмыстың қорытындысы<textarea data-conclusion maxlength="1500" placeholder="Мақсатқа жеттіңіз бе? Қандай бақылау қорытындыңызды дәлелдейді?">'+esc(s.conclusion)+'</textarea></label><div class="cg-save-row"><button data-save>Бақылауларды сақтау</button><button class="cg-primary" data-finish '+(s.finished?'disabled':'')+'>'+(s.finished?'Есеп аяқталды ✓':'Есепті аяқтау')+'</button></div><p class="cg-save-status" data-save-status role="status">'+esc(storageStatus)+'</p><p class="cg-small">Бақылаулар аккаунтыңызға сақталады. Есепті өз нәтижелеріңізден қайта ашуға болады; әкімші есепті көре алады. Жасыл белгі ғылыми жауаптың дұрыстығын бағаламайды.</p>'+(s.previous?'<details class="cg-previous"><summary>Алдыңғы талпыныстың сақталған есебі</summary><p>Уақыт: '+clock(s.previous.elapsedMs)+'</p>'+s.previous.notes.map((n,i)=>n?'<p><b>'+esc(l.steps[i]?.label||'Бақылау')+'</b><br>'+esc(n)+'</p>':'').join('')+'<p>'+esc(s.previous.conclusion)+'</p></details>':'')+'</section>';}
 function render(){
- const prior=root.querySelector('cb-mix');const l=lab(),s=state();root.innerHTML='<header class="cg-header"><strong>ChemBridge <span>/ Виртуалды практикум</span></strong><span class="cg-demo">'+grade+'-сынып · зертханалық журнал</span></header><div class="cg-top"><label>Зертханалық жұмыс<select data-lab>'+LABS.map(x=>'<option value="'+x.id+'" '+(x.id===active?'selected':'')+'>'+esc(x.no+' · '+x.title)+'</option>').join('')+'</select></label><div class="cg-timer"><span>Жұмыс уақыты</span><output data-clock aria-live="off">'+clock(elapsed(s))+'</output><button data-pause '+(s.finished?'disabled':'')+'>'+(s.runningSince===null?'Жалғастыру':'Кідірту')+'</button></div></div><section class="cg-title"><span>'+l.no+' · '+esc(l.source||('оқулықтың '+l.pages+'-беті'))+'</span><h1>'+esc(l.title)+'</h1><p><b>Мақсаты:</b> '+esc(l.goal)+'</p></section><div class="cg-layout"><aside class="cg-tools"><h2>Құралдар мен реактивтер</h2><p>Үстелге қосу үшін «+» басыңыз немесе сүйреп апарыңыз.</p><div class="cg-tool-list">'+l.tools.map((t,i)=>'<button data-tool="'+i+'" draggable="true" aria-label="'+esc(t)+' үстелге қосу" '+(s.tools.includes(t)||task?'disabled':'')+'><span class="cg-tool-art" aria-hidden="true">'+(i%3===0?'▥':i%3===1?'◒':'▱')+'</span><span>'+esc(t)+'</span><b>'+(s.tools.includes(t)?'✓':'+')+'</b></button>').join('')+'</div><section class="cg-safety"><h3>Қауіпсіздік</h3><p>Барлық әрекет тек экранда орындалады. Реактивтердің дәмін татуға және ыдыстан тікелей иіскеуге болмайды.</p><p>'+esc(l.extra||'Нақты жұмысты тек мұғалімнің нұсқауымен орындаңыз. Құралдың бүтіндігін және орнықтылығын тексеріңіз.')+'</p></section></aside><section class="cg-bench" aria-label="Тәжірибе үстелі"><div class="cg-bench-top"><span>'+s.tools.length+'/'+l.tools.length+' құрал орналасты</span><button data-reset '+(task?'disabled':'')+'>'+(resetArmed?'Иә, жаңа талпыныс':'Қайта бастау')+'</button></div><div data-drop class="cg-drop">'+scene(l,s)+'</div><div class="cg-installed">'+s.tools.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><div class="cg-action"><strong>'+(s.index<l.steps.length?'Келесі әрекет':'Барлық әрекет орындалды')+'</strong><p>'+esc(l.steps[s.index]?.label||'Бақылаулар мен қорытындыны толықтырып, есепті аяқтаңыз.')+'</p><button class="cg-primary" data-perform '+(task||s.index>=l.steps.length||s.finished?'disabled':'')+'>'+(task?'Орындалуда…':'Осы әрекетті орындау')+'</button><progress data-action-progress max="100" value="0" '+(!task?'hidden':'')+'></progress><p class="cg-feedback" role="status">'+esc(flash)+'</p></div></section><aside class="cg-procedure"><h2>Жұмыстың орындалу реті</h2><p>'+s.index+' / '+l.steps.length+' қадам орындалды</p><ol>'+l.steps.map((st,i)=>'<li class="'+(i<s.index?'complete':i===s.index?'current':'waiting')+'"><button data-step="'+i+'" aria-label="'+(i+1)+'. '+esc(st.label)+'"><span class="cg-step-dot">'+(i<s.index?'✓':i+1)+'</span><span>'+esc(st.label)+'<small>'+(i<s.index?'Орындалды':i===s.index?'Қазір орындалады':'Кезегін күтеді')+'</small></span></button></li>').join('')+'</ol><p class="cg-legend"><span>✓</span> Жасыл белгі — тәжірибе қадамы орындалды. Жазбаның сақталуы төменде бөлек көрсетіледі.</p></aside></div>'+notebook(l,s)+'<footer class="cg-source">'+esc(host.source||'М.Қ. Оспанова, Қ.С. Аухадиева, Т.Г. Белоусова. «Химия», 7-сынып. Мектеп, 2025. Көріністер мен сценарийлер — платформалық бейімдеу. Модельдегі құбылыстар көрсетіледі; нақты лабораториялық өлшеу дәлдігі берілмейді.')+'</footer>';
+ const previousOrbit=root.querySelector('cb-grade7-orbit');if(previousOrbit?.camera)cameraByLab.set(previousOrbit.dataset.kind,{...previousOrbit.camera});const prior=root.querySelector('cb-mix');const freeOpen=root.querySelector('[data-free-practice]')?.open||false;const l=lab(),s=state();root.innerHTML='<header class="cg-header"><strong>ChemBridge <span>/ Виртуалды практикум</span></strong><span class="cg-demo">'+grade+'-сынып · зертханалық журнал</span></header><div class="cg-top"><label>Зертханалық жұмыс<select data-lab>'+LABS.map(x=>'<option value="'+x.id+'" '+(x.id===active?'selected':'')+'>'+esc(x.no+' · '+x.title)+'</option>').join('')+'</select></label><div class="cg-timer"><span>Жұмыс уақыты</span><output data-clock aria-live="off">'+clock(elapsed(s))+'</output><button data-pause '+(s.finished?'disabled':'')+'>'+(s.runningSince===null?'Жалғастыру':'Кідірту')+'</button></div></div><section class="cg-title"><span>'+l.no+' · '+esc(l.source||('оқулықтың '+l.pages+'-беті'))+'</span><h1>'+esc(l.title)+'</h1><p><b>Мақсаты:</b> '+esc(l.goal)+'</p></section><div class="cg-layout"><aside class="cg-tools"><h2>Құралдар мен реактивтер</h2><p>Үстелге қосу үшін «+» басыңыз немесе сүйреп апарыңыз.</p><div class="cg-tool-list">'+l.tools.map((t,i)=>'<button data-tool="'+i+'" draggable="true" aria-label="'+esc(t)+' үстелге қосу" '+(s.tools.includes(t)||task?'disabled':'')+'><span class="cg-tool-art" aria-hidden="true">'+(i%3===0?'▥':i%3===1?'◒':'▱')+'</span><span>'+esc(t)+'</span><b>'+(s.tools.includes(t)?'✓':'+')+'</b></button>').join('')+'</div><section class="cg-safety"><h3>Қауіпсіздік</h3><p>Барлық әрекет тек экранда орындалады. Реактивтердің дәмін татуға және ыдыстан тікелей иіскеуге болмайды.</p><p>'+esc(l.extra||'Нақты жұмысты тек мұғалімнің нұсқауымен орындаңыз. Құралдың бүтіндігін және орнықтылығын тексеріңіз.')+'</p></section></aside><section class="cg-bench" aria-label="Тәжірибе үстелі"><div class="cg-bench-top"><span>'+s.tools.length+'/'+l.tools.length+' құрал орналасты</span><button data-reset '+(task?'disabled':'')+'>'+(resetArmed?'Иә, жаңа талпыныс':'Қайта бастау')+'</button></div><div data-drop class="cg-drop">'+scene(l,s)+'</div><div class="cg-installed">'+s.tools.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><div class="cg-action"><strong>'+(s.index<l.steps.length?'Келесі әрекет':'Барлық әрекет орындалды')+'</strong><p>'+esc(l.steps[s.index]?.label||'Бақылаулар мен қорытындыны толықтырып, есепті аяқтаңыз.')+'</p><button class="cg-primary" data-perform '+(task||s.index>=l.steps.length||s.finished?'disabled':'')+'>'+(task?'Орындалуда…':'Осы әрекетті орындау')+'</button><progress data-action-progress max="100" value="0" '+(!task?'hidden':'')+'></progress><p class="cg-feedback" role="status">'+esc(flash)+'</p></div></section><aside class="cg-procedure"><h2>Жұмыстың орындалу реті</h2><p>'+s.index+' / '+l.steps.length+' қадам орындалды</p><ol>'+l.steps.map((st,i)=>'<li class="'+(i<s.index?'complete':i===s.index?'current':'waiting')+'"><button data-step="'+i+'" aria-label="'+(i+1)+'. '+esc(st.label)+'"><span class="cg-step-dot">'+(i<s.index?'✓':i+1)+'</span><span>'+esc(st.label)+'<small>'+(i<s.index?'Орындалды':i===s.index?'Қазір орындалады':'Кезегін күтеді')+'</small></span></button></li>').join('')+'</ol><p class="cg-legend"><span>✓</span> Жасыл белгі — тәжірибе қадамы орындалды. Жазбаның сақталуы төменде бөлек көрсетіледі.</p></aside></div>'+notebook(l,s)+'<footer class="cg-source">'+esc(host.source||'М.Қ. Оспанова, Қ.С. Аухадиева, Т.Г. Белоусова. «Химия», 7-сынып. Мектеп, 2025. Көріністер мен сценарийлер — платформалық бейімдеу. Модельдегі құбылыстар көрсетіледі; нақты лабораториялық өлшеу дәлдігі берілмейді.')+'</footer>';
  if([7,8,9,10,11].includes(Number(grade))){
  const bench=prior?.getAttribute('lab')===l.id?prior:document.createElement('cb-mix');
  if(!prior && !root.dataset.selectedLab && !new URLSearchParams(location.search).has('lab')){
@@ -42,8 +42,9 @@ function render(){
  if(pick)bench.setAttribute('model',pick);
  }
  bench.setAttribute('lab',l.id);bench.setAttribute('grade',grade);
- root.prepend(bench);
+ if(Number(grade)===7){const free=document.createElement('details');free.dataset.freePractice='';free.open=freeOpen;const heading=document.createElement('summary');heading.textContent='Қосымша еркін 3D тәжірибе (бағаланбайды)';free.append(heading,bench);const note=document.createElement('p');note.textContent='Еркін жаттығу қадамдары негізгі зертханалық есепке қосылмайды. Есепті жоғарыдағы практикумда орындаңыз.';free.insertBefore(note,bench);root.append(free);}else root.prepend(bench);
  }
+ const orbit=root.querySelector('cb-grade7-orbit');if(orbit?.camera&&cameraByLab.has(l.id)){Object.assign(orbit.camera,cameraByLab.get(l.id));orbit.redraw?.();}
  bind();
 }
 function addTool(index){const l=lab(),s=state(),t=l.tools[index];if(!t||s.tools.includes(t)||task)return;s.tools.push(t);start(s);flash=t+' үстелге қосылды.';mark();render();}
@@ -57,6 +58,7 @@ function bind(){
  $('[data-lab]').onchange=async e=>{const chosen=e.target.value;pause(state());task=null;mark();await save(true);if(dirty&&!host.admin){e.target.value=active;flash='Алдымен осы зертхананың бақылауын сақтаңыз.';render();return;}active=chosen;selectedNote=0;resetArmed=false;flash='';storageStatus=host.initial?.[active]?'Аккаунттағы есеп қалпына келтірілді.':'Өз бақылауыңызды жазып, сақтаңыз.';render();};
  root.querySelectorAll('[data-tool]').forEach(b=>{b.onclick=()=>addTool(Number(b.dataset.tool));b.ondragstart=e=>{e.dataTransfer.setData('text/plain',b.dataset.tool);};});
  const drop=$('[data-drop]');drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();const raw=e.dataTransfer.getData('text/plain');if(/^\d+$/.test(raw))addTool(Number(raw));};
+ root.querySelectorAll('[data-visual-mode]').forEach(b=>b.onclick=()=>{visualMode=b.dataset.visualMode;render();});
  $('[data-perform]').onclick=perform;
  $('[data-pause]').onclick=()=>{const s=state();if(s.finished)return;if(s.runningSince===null)start(s);else pause(s);mark();render();};
  $('[data-reset]').onclick=async()=>{const l=lab(),s=state();if(!resetArmed){resetArmed=true;flash='Алдыңғы талпыныстың мәтіні сақталады. Жаңа жұмыс бастау үшін қайта басыңыз.';render();return;}pause(s);mark();await save(true);if(dirty&&!host.admin){flash='Алдыңғы есеп сақталмады. Қайта сақтаңыз.';render();return;}const prior=copy(s);delete prior.previous;records[active]={...fresh(l),attempt:s.attempt+1,previous:prior};task=null;resetArmed=false;selectedNote=0;flash='Жаңа талпыныс дайын. Алдыңғы есеп төменде сақталған.';mark();render();save(true);};
@@ -80,6 +82,11 @@ return ()=>{pause(state());if(dirty)save(false);disposed=true;clearInterval(inte
 const clip01=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clip01(x)**2*(3-2*clip01(x));
 const noise=n=>Math.abs(Math.sin(n*153.87+1)*729.32)%1;
+function gradeSevenView(l,s,task,mode){
+ const phase=s.index+(task?1:0);
+ const controls='<div class="cg-scene-modes" aria-label="Зертхана көрінісі"><button type="button" data-visual-mode="space" aria-pressed="'+(mode==='space')+'">3D үстел</button><button type="button" data-visual-mode="detail" aria-pressed="'+(mode==='detail')+'">Құбылысты жақыннан бақылау</button></div>';
+ return controls+(mode==='space'?'<cb-grade7-orbit data-kind="'+l.id+'" data-phase="'+phase+'" data-stop="'+(s.runningSince===null||s.finished?'1':'0')+'"></cb-grade7-orbit><p class="cg-scene-caption">'+(l.steps[phase-1]?.label||'Құралдарды үстелге орналастырыңыз')+'</p>':bench(l,s,task));
+}
 function bench(l,s,task){
  const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  const step=s.index+(task?1:0);
@@ -336,6 +343,78 @@ if(typeof customElements!=='undefined'&&!customElements.get('cb-bench-seven')){
    }
   }
   disconnectedCallback(){cancelAnimationFrame(this.anim)}
+ });
+}
+
+// Grade 7: a spatial, rotatable apparatus model, driven by the SAME journal phase.
+// All values are illustrative. The animated close-up remains the source for step-specific observations.
+export function gradeSevenScene(id,phase){
+ const p=Math.max(0,phase),out=[];
+ const cup=(x,z,name,o={})=>out.push({type:'cup',x,z,name,level:0,color:'#b6e5ef',...o});
+ const tray=(x,z,name,color,count=28)=>out.push({type:'tray',x,z,name,color,count});
+ const prop=(type,x,z,name,o={})=>out.push({type,x,z,name,...o});
+ const water='#b6e5ef',white='#f4f5ef',blue='#4d9bd1',pink='#e74890',purple='#8c5eb9';
+ switch(id){
+ case 'safety':prop('goggles',-125,5,'Көзілдірік',{worn:p>=2});prop('stand',0,12,'Тұрғы және қысқыш',{clamped:p>=3,tilted:p>=4});prop('burner',125,15,'Спиртшам',{capped:p>=5});break;
+ case 'mixture':tray(-120,0,p>=3?'Fe + S':'Fe',p>=3?'#7b8690':'#596675',p?35:0);tray(120,0,p>=6?'FeS':'S',p>=6?'#343d46':'#e8c545',p?30:0);if(p>=4)prop('magnet',-120,-35,'Магнит',{active:p===4});if(p===5)cup(0,80,'Сумен салыстыру',{level:.55,grain:'#d6aa29'});if(p===6)prop('heater',0,-68,'Виртуалды қыздыру');break;
+ case 'salt':cup(-115,10,'Құм + тұз',{level:p>=3&&p<6?.6:0,grain:p>=2&&p<6?'#a78b66':null,stir:p===4});cup(115,10,'Сүзінді',{level:p>=6&&p<7?.55:0});if(p>=5&&p<7)prop('funnel',115,10,'Сүзгі',{residue:p>=6});if(p>=7)tray(115,10,'Тұз кристалдары',white,40);break;
+ case 'signs':tray(-145,15,'Қант',p>=2?'#63391f':white,p?28:0);cup(0,15,'Сода + сірке суы',{level:p>=4?.5:0,grain:p===3?white:null,bubbles:p>=4});cup(145,15,'CuSO₄ + NaOH',{level:p>=5?.55:0,color:p===5?blue:water,sediment:p>=6?blue:null});break;
+ case 'cooling':cup(0,5,'Салол',{level:p>=2&&p<6?.6:0,color:'#e3d8ad',grain:p===1||p>=5?white:null});prop('heater',0,5,'Қыздырғыш',{on:p===2});if(p>=3)prop('thermometer',48,0,'Термометр',{value:[0,0,60,60,52,42,30][Math.min(p,6)]+' °C'});break;
+ case 'boiling':cup(-120,10,'Таза су',{level:p>=2?.65:0,bubbles:p===4});cup(120,10,'NaCl ерітіндісі',{level:p>=5?.65:0,bubbles:p>=6});if(p>=3)prop('heater',-120,10,'Қыздырғыш',{on:p<=4});if(p>=6)prop('heater',120,10,'Қыздырғыш',{on:true});if(p>=3)prop('thermometer',-65,0,'Термометр',{value:p>=4?'100 °C':'70 °C'});if(p>=6)prop('thermometer',175,0,'Термометр',{value:'>100 °C'});break;
+ case 'candle':prop('candle',-95,10,'Балауыз шам',{flame:p>=2});if(p===3)prop('mirror',-95,10,'Салқын шыны',{raised:true,dew:true});cup(110,10,'Әк суы',{level:p>=4?.45:0,sediment:p>=4?white:null});break;
+ case 'combustion':cup(-120,10,'Ауа');cup(120,10,'O₂');if(p>=2&&p<=5){prop('burner',-120,10,p===5?'Темір':p===4?'Фосфор':'Күкірт',{flame:p<=4,blue:p<4});if(p>=3)prop('burner',120,10,p===5?'Темір':p===4?'Фосфор':'Күкірт',{flame:p<=4,blue:p<4,sparks:p===5});}if(p>=6){cup(0,80,'Жану өнімдері + су',{level:.45,color:p>=7?'#e67587':water});}break;
+ case 'indicators':{const matrix=[['#ed3892','#efcb36','#4166c3'],[water,'#df3939','#e65a78'],[water,'#edce37',purple]];for(let a=0;a<3;a++)for(let b=0;b<3;b++)cup((b-1)*122,(a-1)*76,['NaOH','HCl','NaCl'][a]+' · '+['ФФ','МО','Л'][b],{r:20,h:90,level:.52,color:p>=a+2?matrix[a][b]:water});break;}
+ case 'neutralization':cup(-110,10,'HCl + лакмус',{level:p>=2?.56:0,color:p>=4?purple:'#e36c80'});if(p===3)prop('dropper',-110,10,'NaOH');tray(110,10,'Сағат шынысы',p>=6?white:water,p>=5?15:0);break;
+ case 'zinc':cup(0,10,'Zn + HCl',{level:p>=3?.55:0,grain:p>=2?'#738391':null,bubbles:p>=3});prop('stand',75,25,'Тұрғы');break;
+ case 'hydrogen':cup(-120,10,'Газ генераторы',{level:p>=4?.55:0,grain:p>=3?'#758691':null,bubbles:p>=4});cup(120,10,'Газ жинағыш',{level:p===6?.35:0});if(p>=2)prop('tube',0,10,'Газ түтігі');if(p>=7)prop('spark',120,10,'Бөлек үлгі · виртуалды сынақ');break;
+ case 'carbonate':cup(-120,10,'CaCO₃ + HCl',{level:p>=2?.55:0,grain:p>=2?white:null,bubbles:p>=2});cup(120,10,p===6?'NaOH + фенолфталеин':p>=7?'Су + лакмус':'Әк суы',{level:p>=4?.5:0,sediment:p===4?white:null,color:p>=7?'#de7189':water});if(p>=4)prop('tube',0,10,'Газ түтігі');if(p===3)prop('spark',120,10,'Бөлек CO₂ үлгісі',{off:true});break;
+ case 'food':cup(-145,10,'Нәруыз',{level:p>=2?.5:0,color:p>=3?purple:water});prop('paper',0,10,'Май дағы',{stain:p>=4});tray(145,10,'Картоп',p>=5?'#25386c':'#e9c383',32);break;
+ case 'breathing':cup(-120,10,'Бөлме ауасы',{level:p>=1?.5:0,bubbles:p===2});cup(55,10,'Демдегі ауа',{level:p>=1?.5:0,bubbles:p===3,sediment:p>=3?white:null});prop('mirror',180,10,'Салқын айна',{dew:p>=4});break;
+ default:throw Error('Unknown grade 7 laboratory: '+id);
+ }
+ return out;
+}
+function drawGradeSeven3D(canvas,model,camera,time=0){
+ const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+ if(!ctx)return;
+ ctx.clearRect(0,0,W,H);const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#d3e9f4');bg.addColorStop(.62,'#eff7fa');bg.addColorStop(1,'#b0c9d8');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ const ca=Math.cos(camera.yaw),sa=Math.sin(camera.yaw),ce=Math.cos(camera.tilt),se=Math.sin(camera.tilt),scale=1.43*camera.zoom*W/900;
+ const project=([x,y,z])=>{const u=x*ca-z*sa,v=x*sa+z*ca,depth=v*ce+y*se,k=750/(750-depth);return [W/2+u*k*scale,H*.68-(y*ce-v*se)*k*scale,depth]};
+ const faces=[],labels=[];
+ const face=(pts,color,stroke=null,width=1)=>{const points=pts.map(project);faces.push({points,color,stroke,width,d:points.reduce((a,p)=>a+p[2],0)/points.length});};
+ const ring=(x,y,z,r,n=24)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y,z+r*Math.sin(i*2*Math.PI/n)]);
+ function cylinder(x,z,r,h,base,col,{top=col,glass=false}={}){const a=ring(x,base,z,r),b=ring(x,base+h,z,r);face(a,glass?'#8baeb844':col,'#547b8f55');for(let i=0;i<a.length;i++){const j=(i+1)%a.length;face([a[i],a[j],b[j],b[i]],glass?(i%5===0?'#ffffff32':'#a1d0e51a'):col,glass?'#6e9eb03c':'#304b621c',.45)}face(b,top,glass?'#56869b':'#566e7f44',glass?1.3:.7);}
+ function cuboid(x,y,z,w,h,d,col){const a=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[x+i*w/2,y,z+j*d/2]);const b=a.map(([X,Y,Z])=>[X,Y+h,Z]);face(b,col,'#334f6433');for(let i=0;i<4;i++){const j=(i+1)%4;face([a[i],a[j],b[j],b[i]],col,'#334f6455');}}
+ const dot=(x,y,z,r,col)=>{const at=project([x,y,z]);faces.push({dot:true,points:[at],r:r*scale,color:col,d:at[2]});};
+ const line=(a,b,col,width=4)=>{const pts=[project(a),project(b)];faces.push({line:true,points:pts,color:col,width,d:(pts[0][2]+pts[1][2])/2});};
+ const mark=(o,y=0)=>labels.push({name:o.name,at:project([o.x,y,o.z+8])});
+ cuboid(0,-11,0,530,10,350,'#92aebd');
+ for(const o of model){const {x,z}=o;switch(o.type){
+ case 'cup':{const r=o.r||38,h=o.h||115;const bottom=8;const level=o.level*h;if(level)cylinder(x,z,r-3,level,bottom,o.color+'cc',{top:o.color+'dd'});if(o.grain||o.sediment)for(let i=0;i<24;i++){let a=i*2.4,rr=8+(i*11)%Math.max(10,r-12);dot(x+Math.cos(a)*rr,bottom+3+(i%4),z+Math.sin(a)*rr,3,o.sediment||o.grain)}if(o.bubbles&&level)for(let i=0;i<17;i++){let a=i*2.4,yy=bottom+5+((i*19+time*21)%Math.max(10,level-10));dot(x+Math.cos(a)*(r*.62),yy,z+Math.sin(a)*r*.6,2.7,'#ffffffd9');}cylinder(x,z,r,h,bottom,'#c4e5f2',{glass:true,top:'#edfaff22'});if(o.stir)line([x-15,18,z],[x+17,155,z-11],'#7596a7',5);mark(o,h+12);break;}
+ case 'tray':cylinder(x,z,46,6,3,'#d7e1e7',{top:'#f9fbfc'});for(let i=0;i<o.count;i++){let a=i*2.4,r=8+i%30;dot(x+Math.cos(a)*r,12+i%4,z+Math.sin(a)*r,3.8,o.color);}mark(o,22);break;
+ case 'stand':cuboid(x,2,z,70,8,58,'#486479');cylinder(x,z,5,151,10,'#7a99aa');if(o.clamped||o.name==='Тұрғы')line([x,115,z],[x+42,115,z],'#526d7e',7);if(o.clamped)line([x+42,45,z],[x+(o.tilted?70:42),140,z],'#81b8ce',16);mark(o,170);break;
+ case 'goggles':for(let q of [-1,1]){cuboid(x+q*23,25,z,42,24,13,o.worn?'#8bcfdebb':'#e7f9ffbb');line([x+q*23-17,48,z],[x+q*23+17,48,z],'#2e6278',4);}line([x-12,37,z],[x+12,37,z],'#365c71',5);mark(o,62);break;
+ case 'heater':cuboid(x,0,z,96,9,87,'#384f61');cylinder(x,z,31,3,10,o.on?'#e96c42':'#6f8290');mark(o,16);break;
+ case 'thermometer':line([x,15,z],[x,145,z],'#748e9f',6);line([x,15,z],[x,80,z],'#d14156',3);dot(x,16,z,6,'#d14156');labels.push({name:o.value,at:project([x,157,z])});break;
+ case 'funnel':{const a=ring(x,153,z,44),b=ring(x,102,z,6);for(let i=0;i<a.length;i++){let j=(i+1)%a.length;face([a[i],a[j],b[j],b[i]],o.residue?'#c3a881aa':'#fcf9e5bb','#7396a855',.6)}cylinder(x,z,5,25,79,'#aac8d5');mark(o,170);break;}
+ case 'magnet':for(let q of [-1,1])cuboid(x+q*25,35,z,20,47,24,'#d34b57');cuboid(x,70,z,70,15,24,'#d34b57');if(o.active)for(let i=0;i<12;i++)dot(x+(i%2?25:-25),24+i%4,z+Math.sin(i)*10,3,'#66737d');mark(o,95);break;
+ case 'candle':case 'burner':cylinder(x,z,o.type==='candle'?18:27,o.type==='candle'?66:30,5,o.type==='candle'?'#f6dfad':'#819cb0');{const y=o.type==='candle'?72:36;line([x,y,z],[x,y+11,z],'#3a3c42',4);if(o.capped)cylinder(x,z,17,15,y,'#50677c');if(o.flame)for(let i=0;i<8;i++)dot(x+Math.sin(time*5+i)*3,y+12+i*4,z,Math.max(2,11-i),o.blue?'#489fea99':'#ffad4099');if(o.sparks)for(let i=0;i<14;i++)dot(x+Math.sin(i)*22,y+((i*13+time*20)%45),z+Math.cos(i)*16,2,'#f6bd42');mark(o,y+47);}break;
+ case 'tube':line([-120,123,z],[-120,166,z],'#5d8295',7);line([-120,166,z],[120,166,z],'#5d8295',7);line([120,166,z],[120,65,z],'#5d8295',7);mark(o,180);break;
+ case 'dropper':line([x,120,z],[x,170,z],'#4b7995',6);dot(x,173,z,12,'#215b82');mark(o,190);break;
+ case 'mirror':case 'paper':{let y=o.raised?145:10;face([[x-47,y,z-30],[x+47,y,z-30],[x+47,y,z+30],[x-47,y,z+30]],o.type==='paper'?'#f6f1dd':'#a6d0e0','#66879c',2);if(o.dew||o.stain)for(let i=0;i<20;i++)dot(x+Math.sin(i)*30,y+2,z+Math.cos(i*2)*20,3,o.dew?'#f3fbff':'#d3b57b');mark(o,y+17);break;}
+ case 'spark':line([x+16,60,z],[x+70,110,z],'#aa7843',5);if(!o.off)dot(x+16,70,z,8,'#fcb44b');mark(o,135);break;
+ }}
+ faces.sort((a,b)=>a.d-b.d);for(const f of faces){ctx.beginPath();const a=f.points[0];if(f.dot){ctx.arc(a[0],a[1],Math.max(1,f.r),0,Math.PI*2);ctx.fillStyle=f.color;ctx.fill();continue;}ctx.moveTo(a[0],a[1]);for(const q of f.points.slice(1))ctx.lineTo(q[0],q[1]);if(f.line){ctx.strokeStyle=f.color;ctx.lineWidth=f.width*scale;ctx.lineCap='round';ctx.stroke();continue;}ctx.closePath();if(f.color){ctx.fillStyle=f.color;ctx.fill();}if(f.stroke){ctx.strokeStyle=f.stroke;ctx.lineWidth=f.width;ctx.stroke();}}
+ ctx.font='600 '+Math.max(13,19*W/900)+'px system-ui';ctx.textAlign='center';for(const l of labels){const [x,y]=l.at;if(y<22||y>H-15||x<20||x>W-20)continue;const width=ctx.measureText(l.name).width+12;ctx.fillStyle='#16384ce8';ctx.beginPath();ctx.roundRect(x-width/2,y-15,width,24,5);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(l.name,x,y+2);}
+}
+if(typeof customElements!=='undefined'&&!customElements.get('cb-grade7-orbit')){
+ customElements.define('cb-grade7-orbit',class extends HTMLElement{
+ connectedCallback(){if(this.firstChild)return;this.innerHTML='<canvas width="900" height="520" role="img" aria-label="Тәжірибенің айналмалы кеңістіктік моделі"></canvas><div class="cg-orbit-controls" aria-label="3D көріністі басқару"><button type="button" data-camera="left" aria-label="Солға бұру">↶</button><button type="button" data-camera="right" aria-label="Оңға бұру">↷</button><button type="button" data-camera="top">Үстінен</button><button type="button" data-camera="in" aria-label="Жақындату">＋</button><button type="button" data-camera="out" aria-label="Алыстату">−</button><button type="button" data-camera="reset">Бастапқы</button></div><p class="cg-orbit-note">3D оқу моделі · нақты өлшеу емес. Қадамның анимациясын «Құбылысты жақыннан бақылау» режимінен көріңіз.</p>';
+ const canvas=this.querySelector('canvas'),{kind,phase}=this.dataset,model=gradeSevenScene(kind,+phase),cam={yaw:-.21,tilt:.36,zoom:1};this.camera=cam;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let clock=0;const redraw=()=>drawGradeSeven3D(canvas,model,cam,clock);this.redraw=redraw;
+ this.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.camera;if(k==='left')cam.yaw-=Math.PI/8;if(k==='right')cam.yaw+=Math.PI/8;if(k==='top')cam.tilt=cam.tilt>.9?.36:1.18;if(k==='in')cam.zoom=Math.min(1.25,cam.zoom+.12);if(k==='out')cam.zoom=Math.max(.7,cam.zoom-.12);if(k==='reset')Object.assign(cam,{yaw:-.21,tilt:.36,zoom:1});redraw()});let drag=null;canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture?.(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;cam.yaw+=(e.clientX-drag[0])*.012;cam.tilt=Math.max(.12,Math.min(1.2,cam.tilt+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];redraw()};canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null};redraw();
+ if(!reduced&&this.dataset.stop!=='1'&&model.some(o=>o.bubbles||o.flame||o.sparks)){let last=0;const tick=t=>{if(!this.isConnected)return;if(t-last>42){last=t;clock=t/1000;redraw()}this.anim=requestAnimationFrame(tick)};this.anim=requestAnimationFrame(tick);}
+ }
+ disconnectedCallback(){cancelAnimationFrame(this.anim)}
  });
 }
 
@@ -759,3 +838,4 @@ customElements.define('cb-mix',class extends HTMLElement{
  }
 });
 }
+

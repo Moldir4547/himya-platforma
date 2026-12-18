@@ -3,3 +3,12 @@
 
 
 .cg-readings{margin:12px;padding:14px 18px;border:1px solid #b5ccca;border-radius:12px;background:#f3f7f2;color:#294a48}.cg-readings p{margin:6px 0;overflow-wrap:anywhere}.cg-readings strong{display:block;font-size:14px;color:#496664}
+
+
+/* Grade 7: shared, accessible camera and guided-view controls. */
+.cg-scene-modes,.cg-orbit-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:9px;background:#e7f2f5}
+#chem-guided-lab .cg-scene-modes button{flex:1;min-width:105px;font-size:12px}
+#chem-guided-lab .cg-scene-modes button[aria-pressed=true]{background:#12687d;color:white;border-color:#12687d}
+cb-grade7-orbit{display:block;background:#e6f1f7}cb-grade7-orbit canvas{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab}cb-grade7-orbit canvas:active{cursor:grabbing}
+#chem-guided-lab .cg-orbit-controls button{flex:1;min-width:36px;min-height:44px;padding:5px;font-size:12px}.cg-orbit-note{padding:8px 12px;margin:0;color:#456676;font-size:11px}
+[data-free-practice]{margin-top:18px;padding:16px;border:1px solid var(--cg-line);border-radius:12px;background:#fff}[data-free-practice]>summary{cursor:pointer;font-weight:650;color:#294e53}[data-free-practice]>p{font-size:12px;color:var(--cg-muted)}

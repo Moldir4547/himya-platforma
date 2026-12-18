@@ -31,3 +31,11 @@ The scenes are qualitative SVG teaching models with accelerated action animation
 - Existing integration/security tests, generated school-spec consistency and `node build.mjs`.
 
 Automated checks do not establish production Supabase deployment. Browser tests use a stubbed store; local HTTP integration exercises the real local server. The migration and policy tests passed in isolated PostgreSQL; production credentials and deployment were not exercised.
+
+
+## Grade 7 spatial bench update
+
+- The guided, account-backed journal now has two synchronized visual modes for all 15 lab IDs: a rotatable spatial apparatus model (projected 3D coordinates, zoom and top view) and the existing animated close-up. Both use the same journal phase and tool/order gates. The independent practice bench is still available as an optional ungraded exercise.
+- This update preserves the original catalog, record shape, existing API/RPC, account permissions, report history, and old course materials. No new data migration is introduced. Production persistence still depends on the existing journal migration having been applied and the authenticated store being configured.
+- `node --test tests/grade7-orbit.mjs` covers all 15 laboratory IDs and every phase, with key qualitative outcomes; `node --test tests/grade7-orbit.browser.mjs` covers canvas rendering, camera controls, mode switching, the journal save/reload with a fixture store, and 1440/390/320 px layouts. Both are imported by the existing grade 7 CI tests.
+- The 3D scenes are qualitative projected teaching illustrations, not photorealistic 3D or a quantitative physics simulation. The textbook page references are inherited from the existing catalog; the uploaded source edition was not independently audited in this update.
