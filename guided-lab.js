@@ -29,8 +29,7 @@ async function save(explicit=false){
 }
 function showStorage(){const el=$('[data-save-status]');if(el)el.textContent=storageStatus;const b=$('[data-save]');if(b)b.disabled=saveBusy;}
 function scene(l,s){
- if(host.scene)return host.scene(l,s,task);
- return Number(grade)===7?gradeSevenView(l,s,task,visualMode):bench(l,s,task);
+ return guidedSpatialView(l,s,task,visualMode,host.scene||bench);
 }
 function notebook(l,s){return '<section class="cg-notebook"><div class="cg-section-head"><h2>Менің бақылауларым</h2><span>Дайын жауап берілмейді</span></div>'+l.steps.map((st,i)=>'<details '+(i===selectedNote&&i<s.index?'open':'')+' class="cg-note '+(i<s.index?'available':'')+'"><summary>'+String(i+1).padStart(2,'0')+' · '+esc(st.label)+' <span>'+((s.notes[i]||'').trim()?'Жазба бар':'Жазылмаған')+'</span></summary><label>Қандай құбылыс байқадыңыз? Оны қалай түсіндіресіз?<textarea data-note="'+i+'" maxlength="500" '+(i>=s.index?'disabled':'')+' placeholder="'+(i>=s.index?'Бұл қадамды орындағаннан кейін ашылады.':'Өз бақылауыңызды жазыңыз: түсі, көпіршік, тұнба, температура немесе басқа өзгеріс.')+'">'+esc(s.notes[i])+'</textarea></label></details>').join('')+'<label class="cg-conclusion-label">Жұмыстың қорытындысы<textarea data-conclusion maxlength="1500" placeholder="Мақсатқа жеттіңіз бе? Қандай бақылау қорытындыңызды дәлелдейді?">'+esc(s.conclusion)+'</textarea></label><div class="cg-save-row"><button data-save>Бақылауларды сақтау</button><button class="cg-primary" data-finish '+(s.finished?'disabled':'')+'>'+(s.finished?'Есеп аяқталды ✓':'Есепті аяқтау')+'</button></div><p class="cg-save-status" data-save-status role="status">'+esc(storageStatus)+'</p><p class="cg-small">Бақылаулар аккаунтыңызға сақталады. Есепті өз нәтижелеріңізден қайта ашуға болады; әкімші есепті көре алады. Жасыл белгі ғылыми жауаптың дұрыстығын бағаламайды.</p>'+(s.previous?'<details class="cg-previous"><summary>Алдыңғы талпыныстың сақталған есебі</summary><p>Уақыт: '+clock(s.previous.elapsedMs)+'</p>'+s.previous.notes.map((n,i)=>n?'<p><b>'+esc(l.steps[i]?.label||'Бақылау')+'</b><br>'+esc(n)+'</p>':'').join('')+'<p>'+esc(s.previous.conclusion)+'</p></details>':'')+'</section>';}
 function render(){
@@ -42,7 +41,7 @@ function render(){
  if(pick)bench.setAttribute('model',pick);
  }
  bench.setAttribute('lab',l.id);bench.setAttribute('grade',grade);
- if(Number(grade)===7){const free=document.createElement('details');free.dataset.freePractice='';free.open=freeOpen;const heading=document.createElement('summary');heading.textContent='Қосымша еркін 3D тәжірибе (бағаланбайды)';free.append(heading,bench);const note=document.createElement('p');note.textContent='Еркін жаттығу қадамдары негізгі зертханалық есепке қосылмайды. Есепті жоғарыдағы практикумда орындаңыз.';free.insertBefore(note,bench);root.append(free);}else root.prepend(bench);
+ {const free=document.createElement('details');free.dataset.freePractice='';free.open=freeOpen;const heading=document.createElement('summary');heading.textContent='Қосымша еркін 3D тәжірибе (бағаланбайды)';free.append(heading,bench);const note=document.createElement('p');note.textContent='Еркін жаттығу қадамдары негізгі зертханалық есепке қосылмайды. Есепті жоғарыдағы практикумда орындаңыз.';free.insertBefore(note,bench);root.append(free);}
  }
  const orbit=root.querySelector('cb-grade7-orbit');if(orbit?.camera&&cameraByLab.has(l.id)){Object.assign(orbit.camera,cameraByLab.get(l.id));orbit.redraw?.();}
  bind();
@@ -82,10 +81,17 @@ return ()=>{pause(state());if(dirty)save(false);disposed=true;clearInterval(inte
 const clip01=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clip01(x)**2*(3-2*clip01(x));
 const noise=n=>Math.abs(Math.sin(n*153.87+1)*729.32)%1;
-function gradeSevenView(l,s,task,mode){
+function guidedSpatialView(l,s,task,mode,detail){
  const phase=s.index+(task?1:0);
+ const escape=v=>String(v||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ let supplemental='';
+ if(mode==='space'&&/^g(?:10|11)-/.test(l.id)&&s.tools.length===l.tools.length){
+  // Keep the existing calculation readings visible next to the spatial bench.
+  const template=document.createElement('template');template.innerHTML=detail(l,s,task);
+  supplemental=template.content.querySelector('.cg-readings')?.outerHTML||'';
+ }
  const controls='<div class="cg-scene-modes" aria-label="Зертхана көрінісі"><button type="button" data-visual-mode="space" aria-pressed="'+(mode==='space')+'">3D үстел</button><button type="button" data-visual-mode="detail" aria-pressed="'+(mode==='detail')+'">Құбылысты жақыннан бақылау</button></div>';
- return controls+(mode==='space'?'<cb-grade7-orbit data-kind="'+l.id+'" data-phase="'+phase+'" data-stop="'+(s.runningSince===null||s.finished?'1':'0')+'"></cb-grade7-orbit><p class="cg-scene-caption">'+(l.steps[phase-1]?.label||'Құралдарды үстелге орналастырыңыз')+'</p>':bench(l,s,task));
+ return controls+(mode==='space'?'<cb-grade7-orbit data-kind="'+l.id+'" data-phase="'+phase+'" data-stop="'+(s.runningSince===null||s.finished?'1':'0')+'"></cb-grade7-orbit><p class="cg-scene-caption">'+escape(l.steps[phase-1]?.label||'Құралдарды үстелге орналастырыңыз')+'</p>'+supplemental+(l.equation&&s.index===l.steps.length?'<p class="school-equation">'+escape(l.equation)+'</p>':''):detail(l,s,task));
 }
 function bench(l,s,task){
  const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -374,11 +380,68 @@ export function gradeSevenScene(id,phase){
  }
  return out;
 }
+// Grades 8–11: apparatus and observations correspond to the existing ordered
+// journal phases. Quantities are the same illustrative readings as the detailed
+// views; the models neither simulate real reaction kinetics nor grade a report.
+export function upperGradeScene(id,phase){
+ const p=Math.max(0,phase),out=[],water='#b6e5ef',white='#f5f5ed',blue='#4cadd7',pink='#e8a0bb',metal='#8498a2',copper='#b97955',clear='#d0e9ea',rust='#a26e56';
+ const cup=(x,z,name,o={})=>out.push({type:'cup',x,z,name,level:0,color:water,...o});
+ const vial=(x,name,o={})=>cup(x,0,name,{r:24,h:110,...o});
+ const prop=(type,x,z,name,o={})=>out.push({type,x,z,name,...o});
+ const temp=(x,z,value)=>prop('thermometer',x,z,'Термометр',{value});
+ const meter=(x,z,name,value)=>prop('meter',x,z,name,{value});
+ const tray=(x,z,name,color,count=22)=>prop('tray',x,z,name,{color,count});
+ const fx=(x,z,name,o={})=>prop('flask',x,z,name,{level:0,color:water,...o});
+ const drops=(x,z,name)=>prop('dropper',x,z,name);
+ const pair=(a,b,optsA={},optsB={})=>{vial(-112,a,optsA);vial(112,b,optsB);};
+ const three=(labels,opts)=>labels.forEach((label,i)=>vial((i-1)*120,label,opts[i]));
+ const filled=(at=2)=>p>=at?.55:0;
+ switch(id){
+ case 'g8-mass':prop('balance',0,0,'Таразы',{value:p>=2?'80,00 г':'—'});cup(0,0,'Жабық жүйе',{base:24,level:filled(),color:blue,sediment:p>=3?blue:null,capped:true,inner:p<3});break;
+ case 'g8-metals':pair('Zn','Cu',{level:filled(3),grain:p>=2?metal:null,bubbles:p>=3?8:0},{level:filled(3),grain:p>=2?copper:null});if(p===3)drops(0,-70,'HCl');break;
+ case 'g8-energy':pair('NaOH + су','NH₄NO₃ + су',{level:filled(),stir:p===3},{level:filled(),stir:p===4});temp(-65,0,p>=3?'28 °C':'20 °C');temp(159,0,p>=4?'14 °C':'20 °C');break;
+ case 'g8-hydrogen':case 'g8-oxygen':{const h=id==='g8-hydrogen';fx(-115,5,h?'Zn + HCl':'H₂O₂ + MnO₂',{level:filled(h?3:2),grain:p>= (h?2:3)?h?metal:'#41484a':null,bubbles:p>=3&&p<(h?6:5)?8:0,capped:true});prop('bath',115,5,'Су ваннасы');cup(115,5,'Газ жинағыш',{base:35,level:p>= (h?5:4)?.18:.58,inverted:true,r:29,h:110});if(p>=1)prop('tube',0,5,'Газ жолы');if(p>=(h?6:5))prop('spark',115,5,h?'Бөлек H₂ үлгісі':'O₂ · шоқтанған шырпы');break;}
+ case 'g8-solutions':prop('balance',-115,0,'Таразы',{value:p>=5?'100 г':p>=3?'90 г':p>=2?'10 г':'—'});tray(-115,0,'NaCl',white,p>=2&&p<4?25:0);cup(100,0,'Ерітінді',{level:filled(3),stir:p===4});break;
+ case 'g8-oxide':pair('CuO + су','CuO + HCl',{level:filled(3),grain:p>=2?'#343d41':null},{level:filled(4),grain:p>=2&&p<4?'#343d41':null,color:p>=4?'#60bac7':water});if(p===4)drops(112,0,'HCl');break;
+ case 'g8-neutralization':three(['HCl','NaOH','H₂O'],[{level:filled(),color:p>=4?'#9875bf':p>=2?'#e16f81':water},{level:filled(),color:p>=2?'#537ac5':water},{level:filled(),color:p>=2?'#9875bf':water}]);if(p===4)drops(-120,0,'NaOH');break;
+ case 'g8-salts':case 'g9-precipitate':pair('CuSO₄ + NaOH','Су + NaOH',{level:filled(),color:blue,sediment:p>=3?blue:null},{level:filled()});if(p===3)drops(0,-70,'NaOH');break;
+ case 'g8-carbonate':fx(-130,0,'CaCO₃ + HCl',{level:filled(3),grain:p>=2?white:null,bubbles:p>=3&&p<=5?8:0});vial(40,'Әк суы',{level:filled(4),sediment:p>=4?white:null});vial(170,'Артық CO₂',{level:filled(5)});if(p>=4)prop('link',-45,0,'Газ жолы',{a:[-130,122,0],b:[40,55,0],color:'#7798a8'});break;
+ case 'g8-hardness':cup(-115,0,'Кермек су',{level:filled(1),foam:p>=2?2:0});cup(115,0,'Қайнатылған су',{level:filled(1),sediment:p===3?white:null,bubbles:p===3?7:0,foam:p>=5?14:0});if(p===3)prop('heater',115,0,'Қыздырғыш',{on:true});if(p===4)prop('funnel',115,0,'Сүзгі',{residue:true});break;
+ case 'g9-conductivity':three(['Дистилденген су','NaCl','Қант'],[0,1,2].map(()=>({level:filled(1)})));[-120,0,120].forEach((x,i)=>prop('electrodes',x,0,'Датчик',{tested:p>=i+2,on:i===1&&p>=3}));break;
+ case 'g9-hydrolysis':three(['NaCl','NH₄Cl','Na₂CO₃'],['#90c78e','#e9b16e','#6d98cc'].map(color=>({level:filled(),color:p>=3?color:water})));if(p===3)drops(0,-70,'Индикатор');break;
+ case 'g9-cations':three(['Cu²⁺','Fe²⁺','Fe³⁺'],[blue,'#d3dfb3','#e7d591'].map((color,i)=>({level:filled(),color,sediment:p>=3?[blue,p>=5?rust:'#9ab287',rust][i]:null})));if(p===3)drops(0,-70,'NaOH');break;
+ case 'g9-rate':cup(-112,0,'Бор кесегі',{level:filled(3),grain:p>=2?white:null,bubbles:p>=3&&p<5?3:0,chunk:true});cup(112,0,'Бор ұнтағы',{level:filled(3),grain:p>=2?white:null,bubbles:p>=3&&p<5?12:0});if(p>=3)meter(0,-118,'Уақыт','Бірдей');break;
+ case 'g9-catalyst':cup(-112,0,'H₂O₂',{level:filled(1),bubbles:p>=2&&p<5?2:0});cup(112,0,'H₂O₂ + MnO₂',{level:filled(1),grain:p>=3?'#4d5351':null,bubbles:p>=3&&p<5?12:0});break;
+ case 'g9-equilibrium':case 'g10-equilibrium':three(['+ Fe³⁺','+ SCN⁻',id==='g9-equilibrium'?'Бақылау':'+ су'],[p>=3?'#a83929':'#d58d61',p>=4?'#a83929':'#d58d61',id==='g10-equilibrium'&&p>=5?'#e3ad88':'#d58d61'].map(color=>({level:filled(1),color})));if(p===3||p===4)drops(p===3?-120:0,0,p===3?'Fe³⁺':'SCN⁻');break;
+ case 'g9-redox':pair('Fe + CuSO₄','Fe + су',{level:filled(),color:p>=4?'#b7d3bc':blue},{level:filled()});if(p>=3){prop('strip',-112,0,'Fe',{color:copper});prop('strip',112,0,'Fe',{color:metal});}break;
+ case 'g9-aluminium':three(['+ HCl','+ артық NaOH','Бақылау'],[{level:filled(),sediment:p>=2&&p<3?white:null},{level:filled(),sediment:p>=2&&p<4?white:null},{level:filled(),sediment:p>=2?white:null}]);break;
+ case 'g9-halides':three(['Cl⁻','Br⁻','I⁻'],[white,'#e8ddb2','#eed865'].map(sediment=>({level:filled(),sediment:p>=4?sediment:null})));if(p===3||p===4)drops(0,-70,p===3?'HNO₃':'AgNO₃');break;
+ case 'g9-sulfate':pair('Na₂SO₄','Na₂CO₃',{level:filled(),sediment:p>=4?white:null},{level:filled(),bubbles:p===3?8:0});if(p===4)drops(0,-70,'BaCl₂');break;
+ case 'g9-ammonium':prop('hood',0,-10,'Тартпа шкаф');pair('NH₄Cl + NaOH','NaCl + NaOH',{level:filled(),bubbles:p===3?3:0},{level:filled()});if(p===3)prop('heater',0,0,'Су моншасы',{on:true});if(p>=4){prop('litmus',-112,0,'Лакмус',{color:'#658cca'});prop('litmus',112,0,'Лакмус',{color:'#dc8894'});}break;
+ case 'g9-silicate':case 'g11-silicate':pair('Na₂SiO₃ + HCl','Су + HCl',{level:filled(),gel:p>=4,color:p>=4?'#e4e9e2':water},{level:filled()});break;
+ case 'g10-gas':fx(-135,0,'Mg + HCl',{level:filled(4),grain:p>=2&&p<5?metal:null,bubbles:p===4?9:0,capped:true});prop('syringe',105,0,'H₂ · газ шприці',{value:p>=5?24:p>=4?14:0});if(p>=3)prop('link',-20,0,'Газ жолы',{a:[-135,120,0],b:[30,120,0],color:'#7999a6'});if(p>=2)meter(-135,100,'Mg массасы','0,0243 г');break;
+ case 'g10-calorimetry':cup(0,0,'Калориметр',{r:48,h:100,level:p>=4?.72:filled(3),insulated:true,stir:p===4});temp(42,0,p>=5?'26,8 °C':'20,0 °C');vial(-135,'HCl',{level:p<3?filled(2):0});vial(145,'NaOH',{level:p<4?filled(2):0});break;
+ case 'g10-dissolution':cup(-120,0,'NH₄Cl + су',{level:filled(1),insulated:true,stir:p===3});cup(120,0,'CaCl₂ + су',{level:filled(1),insulated:true,stir:p===4});temp(-65,0,p>=3?'16,8 °C':'20,0 °C');temp(175,0,p>=4?'28,3 °C':'20,0 °C');break;
+ case 'g10-kinetics':[-120,120].forEach((x,i)=>{fx(x,65,i?'1,00 М HCl':'0,50 М HCl',{level:filled(3),grain:p<5?metal:null,bubbles:p>=3&&p<5?(i?10:3):0,capped:true});prop('syringe',x,-65,'H₂ шприці',{value:p>=5?24.5:p>=4?(i?18:8):p>=3?(i?7:3):0,small:true});if(p>=2)prop('link',x,0,'Газ жолы',{a:[x,120,65],b:[x-50,110,-65],color:'#7798a8'});});break;
+ case 'g10-titration':case 'g11-titration':{const perm=id==='g10-titration',end=perm?6:5,v=p>=end?(perm?10.05:10.02):p>=end-1?9.8:0;fx(0,0,perm?'Fe²⁺ үлгісі':'HCl + фенолфталеин',{level:filled(3),color:p>=end?pink:clear,small:true});prop('burette',0,0,perm?'KMnO₄':'NaOH',{level:p>= (perm?2:1)?.8-v/25:0,color:perm?'#806291':clear,dropping:p===end-1||p===end});meter(145,35,'Бюретка',v.toFixed(2)+' мл');break;}
+ case 'g10-galvanic':cup(-125,15,'ZnSO₄',{level:filled()});cup(125,15,'CuSO₄',{level:filled(),color:blue});if(p>=2){prop('strip',-125,15,'Zn (−)',{color:metal});prop('strip',125,15,'Cu (+)',{color:copper});}if(p>=3)prop('link',0,15,'Тұз көпірі',{a:[-103,45,15],b:[103,45,15],height:140,color:'#cfddd3'});meter(0,-110,'Вольтметр',p>=4&&p<6?'1,10 V':'—');if(p>=4&&p<6){prop('link',0,-30,'Сыртқы тізбек',{a:[-125,125,15],b:[125,125,15],height:168,color:'#566b76',flow:true});}break;
+ case 'g10-electrolysis':case 'g11-plating':{const plating=id==='g11-plating',on=p===4,after=p>=5;cup(0,0,'CuSO₄',{level:filled(3),color:blue});for(const [x,name,color] of [[-25,'Анод (+)',copper],[25,plating?'Қасық (−)':'Катод (−)',plating&&p<4?metal:copper]])prop('strip',after?x*5:x,0,name,{color,thin:x<0&&p>=4,thick:x>0&&p>=4,spoon:x>0&&plating});meter(-145,-90,after?'Анод массасы':'Ток көзі',after?(plating?'4,980 г':'4,960 г'):on?'ҚОСУЛЫ':'ӨШІРУЛІ');meter(145,-90,after?'Катод массасы':'Амперметр',after?(plating?'10,020 г':'5,040 г'):on?(plating?'0,10 A':'0,20 A'):'0,00 A');if(p>=3&&!after)prop('link',0,0,'Тізбек',{a:[-25,130,0],b:[25,130,0],height:167,color:'#566b76',flow:on});break;}
+ case 'g10-chromatography':prop('chromatogram',0,0,'Қағаз хроматографиясы',{phase:p});break;
+ case 'g10-halogens':prop('hood',0,-20,'Тартпа шкаф');three(['KCl','KBr','KI'],[water,'#e7ab54','#bb824f'].map((color,i)=>({level:filled(),color:p>=3&&p<6?color:water})));break;
+ case 'g10-softening':cup(-115,0,'Кермек су',{level:filled(1),foam:p>=2?2:0});cup(115,0,'Жұмсартылған су',{level:filled(1),sediment:p===3?white:null,foam:p>=5?14:0});if(p===4)prop('funnel',115,0,'Сүзгі',{residue:true});break;
+ case 'g11-ph':fx(-110,0,'HCl · 100 мл',{level:p>=4?.9:filled(3)*.2,volumetric:true});fx(110,0,'NaOH · 100 мл',{level:p>=5?.9:filled(3)*.2,volumetric:true});meter(-110,-95,'pH(HCl)',p>=2?(p>=4?'3,00':'2,00'):'—');meter(110,-95,'pH(NaOH)',p>=2?(p>=5?'11,00':'12,00'):'—');break;
+ case 'g11-buffer':{const h=.1*.1/1000,n=.01*.1,c=h/.1001,waterPH=-Math.log10((c+Math.sqrt(c*c+4e-14))/2),bufferPH=7.21+Math.log10((n-h)/(n+h));cup(-115,0,'Су',{level:filled(),stir:p===3});cup(115,0,'Фосфат буфері',{level:filled(),stir:p===4});prop('probe',-115,0,'pH');prop('probe',115,0,'pH');meter(-115,-105,'Су · pH',p>=2?(p>=3?waterPH.toFixed(2):'7,00'):'—');meter(115,-105,'Буфер · pH',p>=2?(p>=4?bufferPH.toFixed(2):'7,21'):'—');break;}
+ case 'g11-complex':prop('hood',-55,-30,'Тартпа шкаф');vial(-150,'Cu²⁺ + NH₃',{level:filled(),color:p>=4?'#365eaa':blue,sediment:p===3?'#a4cddc':null});vial(-10,'Cu²⁺ + су',{level:filled(),color:blue});if(p>=4)prop('complex',155,0,'6 лиганд');break;
+ default:throw Error('Unknown upper grade laboratory: '+id);
+ }
+ return out;
+}
+
 function drawGradeSeven3D(canvas,model,camera,time=0){
  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
  if(!ctx)return;
  ctx.clearRect(0,0,W,H);const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#d3e9f4');bg.addColorStop(.62,'#eff7fa');bg.addColorStop(1,'#b0c9d8');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- const ca=Math.cos(camera.yaw),sa=Math.sin(camera.yaw),ce=Math.cos(camera.tilt),se=Math.sin(camera.tilt),scale=1.43*camera.zoom*W/900;
+ const ca=Math.cos(camera.yaw),sa=Math.sin(camera.yaw),ce=Math.cos(camera.tilt),se=Math.sin(camera.tilt),scale=(model.some(o=>['burette','hood','chromatogram'].includes(o.type))?1.18:1.43)*camera.zoom*W/900;
  const project=([x,y,z])=>{const u=x*ca-z*sa,v=x*sa+z*ca,depth=v*ce+y*se,k=750/(750-depth);return [W/2+u*k*scale,H*.68-(y*ce-v*se)*k*scale,depth]};
  const faces=[],labels=[];
  const face=(pts,color,stroke=null,width=1)=>{const points=pts.map(project);faces.push({points,color,stroke,width,d:points.reduce((a,p)=>a+p[2],0)/points.length});};
@@ -390,7 +453,28 @@ function drawGradeSeven3D(canvas,model,camera,time=0){
  const mark=(o,y=0)=>labels.push({name:o.name,at:project([o.x,y,o.z+8])});
  cuboid(0,-11,0,530,10,350,'#92aebd');
  for(const o of model){const {x,z}=o;switch(o.type){
- case 'cup':{const r=o.r||38,h=o.h||115;const bottom=8;const level=o.level*h;if(level)cylinder(x,z,r-3,level,bottom,o.color+'cc',{top:o.color+'dd'});if(o.grain||o.sediment)for(let i=0;i<24;i++){let a=i*2.4,rr=8+(i*11)%Math.max(10,r-12);dot(x+Math.cos(a)*rr,bottom+3+(i%4),z+Math.sin(a)*rr,3,o.sediment||o.grain)}if(o.bubbles&&level)for(let i=0;i<17;i++){let a=i*2.4,yy=bottom+5+((i*19+time*21)%Math.max(10,level-10));dot(x+Math.cos(a)*(r*.62),yy,z+Math.sin(a)*r*.6,2.7,'#ffffffd9');}cylinder(x,z,r,h,bottom,'#c4e5f2',{glass:true,top:'#edfaff22'});if(o.stir)line([x-15,18,z],[x+17,155,z-11],'#7596a7',5);mark(o,h+12);break;}
+ case 'cup':{const r=o.r||38,h=o.h||115;const bottom=o.base||8;const level=o.level*h;if(level)cylinder(x,z,r-3,level,bottom,o.color+'cc',{top:o.color+'dd'});if(o.grain||o.sediment)for(let i=0;i<24;i++){let a=i*2.4,rr=8+(i*11)%Math.max(10,r-12);dot(x+Math.cos(a)*rr,bottom+3+(i%4),z+Math.sin(a)*rr,o.chunk?6:3,o.sediment||o.grain)}if(o.bubbles&&level)for(let i=0;i<(typeof o.bubbles==='number'?o.bubbles:17);i++){let a=i*2.4,yy=bottom+5+((i*19+time*21)%Math.max(10,level-10));dot(x+Math.cos(a)*(r*.62),yy,z+Math.sin(a)*r*.6,2.7,'#ffffffd9');}cylinder(x,z,r,h,bottom,'#c4e5f2',{glass:true,top:'#edfaff22'});if(o.insulated)cylinder(x,z,r+2,h*.7,bottom,'#dedbd0',{top:'#e7eee133'});if(o.capped)cylinder(x,z,r+1,7,bottom+h,'#71818a');if(o.inverted)cylinder(x,z,r+1,5,bottom+h,'#c3e4eb',{top:'#d7eef5'});if(o.inner){cylinder(x+r*.35,z,7,h*.32,bottom+10,'#b5e4ed88');cylinder(x+r*.35,z,8,h*.65,bottom+10,'#dce9ef',{glass:true,top:'#e0efff55'});}if(o.foam)for(let i=0;i<o.foam;i++){let a=i*2.4,rr=7+i%Math.max(8,r-9);dot(x+Math.cos(a)*rr,bottom+level+4+(i%5),z+Math.sin(a)*rr,5,'#f9ffff');}if(o.gel&&level){for(let i=0;i<18;i++)dot(x+Math.sin(i)*r*.7,bottom+6+(i*13)%level,z+Math.cos(i)*r*.7,5,'#ecefe8aa');}if(o.stir)line([x-15,18,z],[x+17,155,z-11],'#7596a7',5);mark(o,bottom+h+12);break;}
+ case 'flask':{
+  const r=o.small?32:42,base=7,profile=o.volumetric?[[0,20],[9,r*.85],[36,r],[64,r*.62],[76,10],[130,10]]:[[0,r],[10,r],[75,11],[112,11]];
+  const shell=(pts,col,glass)=>{for(let j=0;j<pts.length-1;j++){const a=ring(x,base+pts[j][0],z,pts[j][1]),b=ring(x,base+pts[j+1][0],z,pts[j+1][1]);for(let i=0;i<a.length;i++){let k=(i+1)%a.length;face([a[i],a[k],b[k],b[i]],col,glass?'#6799ac44':'#79a8b622',.6);}}};
+  if(o.level){let y=o.level*profile.at(-1)[0],pts=profile.filter(a=>a[0]<y).map(a=>[a[0],a[1]-2]),next=profile.find(a=>a[0]>=y),prev=profile[profile.indexOf(next)-1]||profile[0];if(next&&next[0]>prev[0])pts.push([y,prev[1]+(next[1]-prev[1])*(y-prev[0])/(next[0]-prev[0])-2]);if(pts.length>1){shell(pts,o.color+'b8',false);face(ring(x,base+y,z,Math.max(2,pts.at(-1)[1])),o.color+'d0');}if(o.bubbles)for(let i=0;i<o.bubbles;i++)dot(x+Math.sin(i)*r*.45,base+3+(i*13+time*23)%Math.max(8,y),z+Math.cos(i)*r*.38,2.8,'#ffffffd9');}
+  if(o.grain)for(let i=0;i<15;i++)dot(x+Math.sin(i)*r*.55,base+4+i%4,z+Math.cos(i)*r*.55,3,o.grain);
+  shell(profile,'#c6e7f02c',true);const last=profile.at(-1);face(ring(x,base+last[0],z,last[1]),'#d7f5f326','#6f9aac',1.3);if(o.capped)cylinder(x,z,last[1]+2,7,base+last[0],'#798a86');if(o.volumetric)face(ring(x,base+105,z,11),'#b66d6770','#b66d67',2);mark(o,base+last[0]+15);break;
+ }
+ case 'bath':cuboid(x,2,z,119,7,98,'#839da9');cuboid(x,9,z,113,21,92,'#a8d7e383');cuboid(x,29,z,116,3,94,'#c7e4ec77');break;
+ case 'balance':cuboid(x,1,z,120,19,88,'#405b70');cuboid(x,20,z,108,3,79,'#b3c5d0');labels.push({name:o.name+' · '+o.value,at:project([x,22,z+60])});break;
+ case 'meter':cuboid(x,4,z,108,35,56,'#365668');cuboid(x,39,z,85,2,39,'#d7e9bc');labels.push({name:o.name+' · '+o.value,at:project([x,57,z])});break;
+ case 'electrodes':{for(const q of [-1,1])line([x+q*9,32,z],[x+q*9,130,z],'#6b8798',5);line([x-9,130,z],[x-9,145,z],'#536f7e',3);line([x-9,145,z],[x+9,145,z],'#536f7e',3);line([x+9,145,z],[x+9,130,z],'#536f7e',3);dot(x,145,z,9,o.on?'#ffe36c':o.tested?'#829ca7':'#cadce1');break;}
+ case 'strip':{let w=o.thick?18:o.thin?8:13;cuboid(x,22,z,w,105,8,o.color);if(o.spoon)dot(x,30,z,15,o.color);mark(o,137);break;}
+ case 'probe':line([x,45,z],[x,140,z],'#667f8d',7);dot(x,45,z,6,'#d0e8e0');break;
+ case 'link':{const h=o.height||156,a=[o.a[0],h,o.a[2]],b=[o.b[0],h,o.b[2]];line(o.a,a,o.color,5);line(a,b,o.color,5);line(b,o.b,o.color,5);if(o.flow){const q=(time*.45)%1;dot(a[0]+(b[0]-a[0])*q,h,a[2]+(b[2]-a[2])*q,3,'#f5c957');}mark(o,h+13);break;}
+ case 'hood':{cuboid(x,1,z-70,360,9,26,'#658795');for(const q of [-1,1])cuboid(x+q*177,11,z-70,6,190,14,'#8aaeb8');cuboid(x,201,z-70,360,15,85,'#8caeb8');face([[x-177,10,z-78],[x+177,10,z-78],[x+177,201,z-78],[x-177,201,z-78]],'#d2e1e73d','#9db8c0');mark(o,223);break;}
+ case 'litmus':cuboid(x,139,z,24,4,34,o.color);mark(o,155);break;
+ case 'syringe':{const len=o.small?100:145,y=o.small?110:120,r=12,start=x-len/2,end=x+len/2,plunger=start+len*Math.min(1,o.value/50);
+  const rr=(X)=>Array.from({length:20},(_,i)=>[X,y+r*Math.cos(i*Math.PI/10),z+r*Math.sin(i*Math.PI/10)]),a=rr(start),b=rr(end);for(let i=0;i<20;i++){let j=(i+1)%20;face([a[i],a[j],b[j],b[i]],'#dcebf43b','#7292a24d',.8);}face(a,'#d7eaf32b','#6b8b9a');face(b,'#d7eaf32b','#6b8b9a');face(rr(plunger),'#7a9aa9','#596e7c');line([plunger,y,z],[end+32,y,z],'#728b99',5);line([end+32,y-12,z],[end+32,y+12,z],'#728b99',6);for(let i=0;i<=5;i++)line([start+i*len/5,y+r,z],[start+i*len/5,y+r+5,z],'#526f82',1);line([start-10,y,z],[start,y,z],'#6e8c9a',5);cuboid(x-38,2,z,52,7,46,'#536f83');cylinder(x-38,z,3,y-8,9,'#8ca6b6');mark({...o,name:o.name+' · '+o.value.toFixed(1)+' мл'},y+28);break;}
+ case 'burette':{cuboid(x-83,0,z,70,7,65,'#526c80');cylinder(x-83,z,4,208,7,'#8ca8b5');line([x-83,193,z],[x,193,z],'#607d8c',6);if(o.level)cylinder(x,z,7,92*o.level,125,o.color+'bb',{top:o.color});cylinder(x,z,9,100,125,'#bddef0',{glass:true,top:'#e5f4f844'});for(let j=0;j<9;j++)line([x+9,135+j*10,z],[x+15,135+j*10,z],'#6b8996',1);line([x,111,z],[x,125,z],'#7093a5',4);line([x-12,119,z],[x+12,119,z],'#5a7686',4);if(o.dropping)dot(x,104-(time*16)%13,z,3,o.color);mark(o,236);break;}
+ case 'chromatogram':{const q=o.phase,inside=q<6; if(inside)cylinder(x,z,60,147,4,'#d2eaf0',{glass:true,top:'#e9f9fc22'});if(inside&&q>=1)cylinder(x,z,57,10,5,'#b6dceaaa');let y=19;face([[x-27,y,z],[x+27,y,z],[x+27,154,z],[x-27,154,z]],'#fff9e8','#a7aeac');if(q>=2)line([x-27,37,z+1],[x+27,37,z+1],'#777e75',2);if(q>=3){if(q<5)dot(x,37,z+2,6,'#343a80');else for(const [i,c] of ['#d7a234','#5984be','#9a58a3'].entries())dot(x,37+(q>=6?[24,48,64][i]:[12,24,32][i]),z+2,5,c);}if(q>=5)line([x-27,q>=6?117:77,z+1],[x+27,q>=6?117:77,z+1],'#6da9bd',2);mark(o,171);break;}
+ case 'complex':{const y=91;dot(x,y,z,16,'#648abe');for(const [dx,dy,dz,i] of [[49,0,0,0],[-49,0,0,0],[0,0,49,0],[0,0,-49,0],[0,54,0,1],[0,-54,0,1]]){line([x,y,z],[x+dx,y+dy,z+dz],i?'#92b5c9':'#5c8498',4);dot(x+dx,y+dy,z+dz,10,i?'#e6a7a3':'#77accf');}labels.push({name:'4 NH₃ + 2 H₂O',at:project([x,165,z])});break;}
  case 'tray':cylinder(x,z,46,6,3,'#d7e1e7',{top:'#f9fbfc'});for(let i=0;i<o.count;i++){let a=i*2.4,r=8+i%30;dot(x+Math.cos(a)*r,12+i%4,z+Math.sin(a)*r,3.8,o.color);}mark(o,22);break;
  case 'stand':cuboid(x,2,z,70,8,58,'#486479');cylinder(x,z,5,151,10,'#7a99aa');if(o.clamped||o.name==='Тұрғы')line([x,115,z],[x+42,115,z],'#526d7e',7);if(o.clamped)line([x+42,45,z],[x+(o.tilted?70:42),140,z],'#81b8ce',16);mark(o,170);break;
  case 'goggles':for(let q of [-1,1]){cuboid(x+q*23,25,z,42,24,13,o.worn?'#8bcfdebb':'#e7f9ffbb');line([x+q*23-17,48,z],[x+q*23+17,48,z],'#2e6278',4);}line([x-12,37,z],[x+12,37,z],'#365c71',5);mark(o,62);break;
@@ -405,14 +489,21 @@ function drawGradeSeven3D(canvas,model,camera,time=0){
  case 'spark':line([x+16,60,z],[x+70,110,z],'#aa7843',5);if(!o.off)dot(x+16,70,z,8,'#fcb44b');mark(o,135);break;
  }}
  faces.sort((a,b)=>a.d-b.d);for(const f of faces){ctx.beginPath();const a=f.points[0];if(f.dot){ctx.arc(a[0],a[1],Math.max(1,f.r),0,Math.PI*2);ctx.fillStyle=f.color;ctx.fill();continue;}ctx.moveTo(a[0],a[1]);for(const q of f.points.slice(1))ctx.lineTo(q[0],q[1]);if(f.line){ctx.strokeStyle=f.color;ctx.lineWidth=f.width*scale;ctx.lineCap='round';ctx.stroke();continue;}ctx.closePath();if(f.color){ctx.fillStyle=f.color;ctx.fill();}if(f.stroke){ctx.strokeStyle=f.stroke;ctx.lineWidth=f.width;ctx.stroke();}}
- ctx.font='600 '+Math.max(13,19*W/900)+'px system-ui';ctx.textAlign='center';for(const l of labels){const [x,y]=l.at;if(y<22||y>H-15||x<20||x>W-20)continue;const width=ctx.measureText(l.name).width+12;ctx.fillStyle='#16384ce8';ctx.beginPath();ctx.roundRect(x-width/2,y-15,width,24,5);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(l.name,x,y+2);}
+ ctx.font='600 '+Math.max(13,18*W/900)+'px system-ui';ctx.textAlign='center';const placed=[];for(const l of labels){
+  let [x,y]=l.at;const width=Math.min(W-16,ctx.measureText(l.name).width+14);
+  if(x<-60||x>W+60||y<-80||y>H+40)continue;
+  x=Math.max(8+width/2,Math.min(W-8-width/2,x));y=Math.max(23,Math.min(H-15,y));
+  const overlap=(xx,yy)=>placed.some(b=>Math.abs(xx-b.x)<(width+b.w)/2+3&&Math.abs(yy-b.y)<26);
+  if(overlap(x,y)){let base=y;for(let k=1;k<8;k++){let next=base+(k%2?1:-1)*Math.ceil(k/2)*27;if(next>=23&&next<=H-15&&!overlap(x,next)){y=next;break;}}}
+  placed.push({x,y,w:width});ctx.fillStyle='#16384ce8';ctx.beginPath();ctx.roundRect(x-width/2,y-15,width,24,5);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(l.name,x,y+2,width-10);
+ }
 }
 if(typeof customElements!=='undefined'&&!customElements.get('cb-grade7-orbit')){
  customElements.define('cb-grade7-orbit',class extends HTMLElement{
  connectedCallback(){if(this.firstChild)return;this.innerHTML='<canvas width="900" height="520" role="img" aria-label="Тәжірибенің айналмалы кеңістіктік моделі"></canvas><div class="cg-orbit-controls" aria-label="3D көріністі басқару"><button type="button" data-camera="left" aria-label="Солға бұру">↶</button><button type="button" data-camera="right" aria-label="Оңға бұру">↷</button><button type="button" data-camera="top">Үстінен</button><button type="button" data-camera="in" aria-label="Жақындату">＋</button><button type="button" data-camera="out" aria-label="Алыстату">−</button><button type="button" data-camera="reset">Бастапқы</button></div><p class="cg-orbit-note">3D оқу моделі · нақты өлшеу емес. Қадамның анимациясын «Құбылысты жақыннан бақылау» режимінен көріңіз.</p>';
- const canvas=this.querySelector('canvas'),{kind,phase}=this.dataset,model=gradeSevenScene(kind,+phase),cam={yaw:-.21,tilt:.36,zoom:1};this.camera=cam;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let clock=0;const redraw=()=>drawGradeSeven3D(canvas,model,cam,clock);this.redraw=redraw;
+ const canvas=this.querySelector('canvas'),{kind,phase}=this.dataset,model=kind.startsWith('g')&&/^g(?:8|9|10|11)-/.test(kind)?upperGradeScene(kind,+phase):gradeSevenScene(kind,+phase),cam={yaw:-.21,tilt:.36,zoom:1};this.camera=cam;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let clock=0;const redraw=()=>drawGradeSeven3D(canvas,model,cam,clock);this.redraw=redraw;
  this.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.camera;if(k==='left')cam.yaw-=Math.PI/8;if(k==='right')cam.yaw+=Math.PI/8;if(k==='top')cam.tilt=cam.tilt>.9?.36:1.18;if(k==='in')cam.zoom=Math.min(1.25,cam.zoom+.12);if(k==='out')cam.zoom=Math.max(.7,cam.zoom-.12);if(k==='reset')Object.assign(cam,{yaw:-.21,tilt:.36,zoom:1});redraw()});let drag=null;canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture?.(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;cam.yaw+=(e.clientX-drag[0])*.012;cam.tilt=Math.max(.12,Math.min(1.2,cam.tilt+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];redraw()};canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null};redraw();
- if(!reduced&&this.dataset.stop!=='1'&&model.some(o=>o.bubbles||o.flame||o.sparks)){let last=0;const tick=t=>{if(!this.isConnected)return;if(t-last>42){last=t;clock=t/1000;redraw()}this.anim=requestAnimationFrame(tick)};this.anim=requestAnimationFrame(tick);}
+ if(!reduced&&this.dataset.stop!=='1'&&model.some(o=>o.bubbles||o.flame||o.sparks||o.flow||o.dropping)){let last=0;const tick=t=>{if(!this.isConnected)return;if(t-last>42){last=t;clock=t/1000;redraw()}this.anim=requestAnimationFrame(tick)};this.anim=requestAnimationFrame(tick);}
  }
  disconnectedCallback(){cancelAnimationFrame(this.anim)}
  });
@@ -502,14 +593,16 @@ exp('g9-bone',14,2,84,'Кальций тұздары',pair('Жұмыртқа қ�
 exp('g9-carbon',15,2,84,'Тағамдағы көміртек',pair('Глюкоза','dry crystal','Қыздыру моделі','dry black','Глюкоза термиялық ыдырағанда көмірленген қалдық қалады.','tool'));
 exp('g9-acetic',16,2,168,'Сірке қышқылы',...vinegar());
 exp('g9-protein',17,2,169,'Денатурация',protein);
-add('g9-precipitate','1-бөлім · 42','Ион алмасу',...ions().slice(1));
+add('g9-precipitate','1-бөлім · 42','ПЖ 1 · Ион алмасу · үлгі',...ions().slice(1));
+add('g9-qualitative','1-бөлім · 55','ПЖ 2 · Сапалық талдау · үлгі',ions()[2],halides()[0],sulfate());
 add('g9-conductivity','','Электрөткізгіштік',...['NaCl ерітіндісі','Қант ерітіндісі'].map((x,i)=>pair(x,'clear rods','Тізбекті тұйықтау',i?'clear rods off':'clear rods on',i?'Қант иондарға ыдырамайды.':'Қозғалмалы иондар ток өткізеді.','tool')));
 add('g9-sulfate','1-бөлім · 54','Сульфат ионы',sulfate());
-add('g9-ammonium','','Аммоний ионы',baseTest);
+add('g9-ammonium','2-бөлім · 68','ПЖ 6 · Аммиак және аммоний ионы · үлгі',baseTest,pair('Су + индикатор','clear','NH₃ виртуалды моделі','blue','NH₃ + H₂O ⇌ NH₄⁺ + OH⁻. Ерітіндіде сілтілік орта түзіледі.','tool'));
 const catalysis=()=>[pair('H₂O₂ · A','clear','MnO₂','clear black gas','Оттек қарқынды бөлінеді.','solid'),pair('H₂O₂ · B','clear','Бақылау','clear','Катализаторсыз ыдырау баяу жүреді.','tool')];
-add('g9-catalyst','','Катализатор әсері',...catalysis());
+add('g9-catalyst','1-бөлім · 62','ПЖ 3 · Катализатор әсері · үлгі',...catalysis());
 const iron=pair('CuSO₄','aqua','Fe','green copper','Fe + CuSO₄ → FeSO₄ + Cu. Қызғылт мыс бөлінді.','solid');
-add('g9-redox','','Орынбасу',iron);
+add('g9-redox','1-бөлім · 117','ПЖ 4 · Металдар · эксперименттік есеп үлгісі',iron,pair('CuSO₄','aqua','Zn','clear copper','Zn + CuSO₄ → ZnSO₄ + Cu. Мыс бөлінеді.','solid'),pair('FeSO₄','green','Cu','green metal','Мыс темірді оның тұзынан ығыстырмайды.','solid'));
+add('g9-sulfuric','2-бөлім · 67','ПЖ 5 · Сұйылтылған күкірт қышқылы · үлгі',pair('MgO','dry chalk','H₂SO₄','clear','MgO + H₂SO₄ → MgSO₄ + H₂O.'),pair('NaOH + фенолфталеин','pink','H₂SO₄','clear','2NaOH + H₂SO₄ → Na₂SO₄ + 2H₂O. Бейтараптану моделі.'),sulfate());
 const gel=pair('Na₂SiO₃','clear','HCl','white lime','Гидратталған кремний диоксидінің гелі түзіледі.');
 add('g9-silicate','','Силикаттар',gel);
 list=benchBooks[3];
