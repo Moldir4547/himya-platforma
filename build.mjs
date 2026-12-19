@@ -43,6 +43,8 @@ const files = [
   "university-exercises-data.js",
   "university-exercises-sets.js",
   "university-labs.js",
+  "university-lab-covers.css",
+  "university-lab-topics.webp",
   "university-lab-co2.html",
   "university-lab-metal.html",
   "university-lab-classes.html",

@@ -10,6 +10,29 @@ export const UNIVERSITY_LABS = [
  ,{slug:'zerthanalyq-sabaq-14-kompleksti-qosylystar',file:'university-lab-complexes.html',title:'Комплексті қосылыстар',description:'Комплекс иондарының түзілуін виртуалды тәжірибеде бақылап, ерітінділердің түсін салыстырыңыз.',note:'Авторлық файлда №10, ал платформадағы тізімде бұл тақырып №14 болып берілген.',matchTopic:'complexes'}
  ,{slug:'zerthanalyq-sabaq-12-elektrolittik-dissociaciya-elektrolit-eritindilerdegi-reakciyalar-erigishtik-kobeitindisi',file:'university-lab-electrolytes.html',title:'Электролиттер',description:'Электролиттер мен ион алмасу реакцияларына арналған екі виртуалды тәжірибе жинағы.',matchTopic:'electrolytes',companion:{file:'university-lab-ion-exchange.html',title:'Ион алмасу реакциялары'}}
 ];
+// The atlas is keyed by the existing simulation file, never by display order
+// or the inconsistent number printed on a teacher-supplied HTML file.
+export const UNIVERSITY_LAB_COVER_ORDER=Object.freeze([
+ 'university-lab-classes.html','university-lab-metal.html','university-lab-co2.html',
+ 'university-lab-kinetics.html','university-lab-solutions.html','university-lab-electrolytes.html',
+ 'university-lab-hydrolysis.html','university-lab-complexes.html','university-lab-redox.html','safety'
+]);
+export function universityLabCoverCell(file){
+ const index=UNIVERSITY_LAB_COVER_ORDER.indexOf(file);
+ if(index<0)return null;
+ return {x:(index%4)*100/3,y:Math.floor(index/4)*100/3};
+}
+function insertLabCover(parent,file,before=null){
+ const cell=universityLabCoverCell(file);
+ if(!cell||!parent||parent.querySelector(':scope > [data-university-lab-cover]'))return;
+ const image=parent.ownerDocument.createElement('span');
+ image.className='university-lab-cover';
+ image.dataset.universityLabCover=file;
+ image.setAttribute('aria-hidden','true');
+ image.style.setProperty('--lab-cover-x',cell.x+'%');
+ image.style.setProperty('--lab-cover-y',cell.y+'%');
+ parent.insertBefore(image,before||parent.firstChild);
+}
 const course='/universitet/ozin-ozi-daiyndau';
 export function labForPath(path,title=''){
  const clean=path.replace(/^\/himya-platforma(?=\/|$)/,'').replace(/\/$/,'');
@@ -61,8 +84,15 @@ export function bindUniversityLabs(root,pathname=location.pathname){
  if(path===course){
   root.querySelectorAll('a.lms-unit-card').forEach(card=>{
    const lab=labForPath(new URL(card.getAttribute('href'),document.baseURI).pathname,card.textContent);
-   if(lab)insert(lab,card);
+   if(lab){card.dataset.universityLabCard=lab.file;insertLabCover(card,lab.file);insert(lab,card);}
   });
+  // The existing first safety lesson is in course materials, not a child module.
+  for(const materials of root.querySelectorAll('.lms-course-materials')){
+   const content=materials.querySelector(':scope > .rich-content');
+   if(content&&/сақтық\s+шаралары|қауіпсіздік\s+техникасы/iu.test(content.textContent)){
+    materials.dataset.universityLabSafety='';insertLabCover(materials,'safety',content);
+   }
+  }
  }else{
   const main=root.querySelector('.lesson-main');
   insert(detailLab,main?.querySelector('.resource-list')||main?.querySelector('.lesson-body'));
