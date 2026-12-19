@@ -20,6 +20,91 @@ import {labModel,labSvg} from './school-labs.js';
 import { SCHOOL_UNITS } from './school-curriculum.js';
 export { SCHOOL_UNITS };
 const esc=(v='')=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Atlas cells are keyed by slug, not by the display order of the curriculum.
+const SCHOOL_TOPIC_COVERS=Object.freeze({
+  "7": [
+    "safety-mixtures",
+    "states-changes",
+    "atoms-substances",
+    "structure-isotopes",
+    "air-combustion",
+    "acids-indicators",
+    "periodic-table",
+    "formulas-masses",
+    "body-elements",
+    "minerals-kazakhstan"
+  ],
+  "8": [
+    "electrons-ions",
+    "equations-conservation",
+    "metals-corrosion",
+    "mole-avogadro",
+    "stoichiometry-gases",
+    "reaction-energy",
+    "hydrogen",
+    "oxygen-ozone",
+    "periodicity",
+    "bonding",
+    "solutions",
+    "oxides",
+    "acids-bases",
+    "salts-genetic",
+    "carbon",
+    "water-hardness"
+  ],
+  "9": [
+    "electrolytes",
+    "ionic-reactions",
+    "salt-hydrolysis",
+    "qualitative-analysis",
+    "limiting-mixtures",
+    "reaction-rate",
+    "equilibrium",
+    "redox",
+    "metals-alloys",
+    "alkali-calcium-aluminium",
+    "halogens-hcl",
+    "sulfur",
+    "nitrogen-ammonia",
+    "phosphorus-fertilizers",
+    "silicon",
+    "elements-environment"
+  ],
+  "10": [
+    "atomic-orbitals",
+    "periodic-properties",
+    "bonding-geometry",
+    "stoichiometry",
+    "enthalpy",
+    "entropy-gibbs",
+    "kinetics",
+    "industrial-equilibrium",
+    "redox-balance",
+    "galvanic-cells",
+    "electrolysis",
+    "analytical-methods",
+    "halogens",
+    "groups-one-two"
+  ],
+  "11": [
+    "group-fourteen",
+    "yield-calculations",
+    "nitrogen-industry",
+    "nitrogen-environment",
+    "sulfur-oxides",
+    "sulfuric-process",
+    "acid-base-ph",
+    "buffers",
+    "titration",
+    "metallurgy",
+    "electroplating",
+    "recycling",
+    "transition-complexes",
+    "nanomaterials",
+    "green-chemistry"
+  ]
+});
+export function schoolTopicCover(u){const i=(SCHOOL_TOPIC_COVERS[u.grade]||[]).indexOf(u.slug);if(i<0)return '';const x=(i%4)*100/3,y=Math.floor(i/4)*100/3;return '<span class="school-topic-cover school-cover-'+u.grade+'" aria-hidden="true" data-topic-cover="'+esc(u.slug)+'" style="--cover-x:'+x+'%;--cover-y:'+y+'%"></span>';}
 export const SCHOOL_MODES=['understand','lab','worksheet','bloom','critical','pisa'];
 const labels={understand:'Түсіну',presentation:'Презентация',lab:'Виртуалды зертхана',worksheet:'Жұмыс парағы',bloom:'Тест · Блум',critical:'Сыни ойлау',pisa:'PISA тапсырмасы',results:'Нәтиже',materials:'Қосымша материалдар'};
 export const schoolGradePath=g=>'/mektep/teoriya/'+g+'-synyp';
@@ -414,7 +499,7 @@ function gradeNineNav(current='understand'){return '<nav class="school-grades" a
 function gradeTenNav(current='understand'){return '<nav class="school-grades" aria-label="10-сынып бөлімдері">'+Object.entries(labels).map(([mode,label])=>{const href=mode==='results'?'/mektep/progress?grade=10':schoolGradePath(10)+'#'+mode;return '<a href="'+href+'"'+(mode===current?' aria-current="page"':'')+(mode!=='results'?' data-grade-ten-mode="'+mode+'"':'')+'>'+label+'</a>';}).join('')+'</nav>';}
 function gradeElevenNav(current='understand'){return '<nav class="school-grades" aria-label="11-сынып бөлімдері">'+Object.entries(labels).map(([mode,label])=>{const href=mode==='results'?'/mektep/progress?grade=11':schoolGradePath(11)+'#'+mode;return '<a href="'+href+'"'+(mode===current?' aria-current="page"':'')+(mode!=='results'?' data-grade-eleven-mode="'+mode+'"':'')+'>'+label+'</a>';}).join('')+'</nav>';}
 function gradeEightNav(current='understand'){return '<nav class="school-grades" aria-label="8-сынып бөлімдері">'+Object.entries(labels).map(([mode,label])=>{const href=mode==='results'?'/mektep/progress?grade=8':schoolGradePath(8)+'#'+mode;return '<a href="'+href+'"'+(mode===current?' aria-current="page"':'')+(mode!=='results'?' data-grade-eight-mode="'+mode+'"':'')+'>'+label+'</a>';}).join('')+'</nav>';}
-function hub(grade,selectedMode){const mode=selectedMode||([7,8,9,10,11].includes(grade)?tabFor():'understand');const us=SCHOOL_UNITS.filter(u=>!grade||u.grade===grade),parent=rowFor(grade).parent;const old=parent?state.items.filter(i=>i.parent_id===parent.id):[];return shell('<div class="school-path"><a href="/mektep">Мектеп модулі</a><header class="school-hero"><small>Зертте • түсіндір • қолдан</small><h1>'+(grade?grade+'-сынып: химияны түсінемін':'Химия күнделікті өмірде')+'</h1><p>Таныс жағдайдан бастаңыз. Сызбаны зерттеп, тәжірибе жасаңыз және өз шешіміңізді дәлелдеңіз.</p></header><nav class="school-grades" aria-label="Сынып таңдау">'+[7,8,9,10,11].map(g=>'<a '+(grade===g?'aria-current="page"':'')+' href="'+schoolGradePath(g)+'">'+g+'-сынып</a>').join('')+'</nav>'+(grade===7?gradeSevenNav(mode):grade===8?gradeEightNav(mode):grade===9?gradeNineNav(mode):grade===10?gradeTenNav(mode):grade===11?gradeElevenNav(mode):'')+'<p>'+us.length+' оқу бөлімі · жалпы және бейорганикалық химия</p>'+(grade===11?'<p>Бейорганикалық бағыт: ерітінділер, қышқыл-негіздік үдерістер, металдар және кешендер · 6 қадамдық практикум.</p>':'')+([7,8,9,10,11].includes(grade)&&mode==='presentation'?'<h2>Презентациялар</h2>'+schoolFileMaterials(state.items,materialFiles(),grade,null,'presentation'):[7,8,9,10,11].includes(grade)&&mode==='worksheet'?'<h2>Жұмыс парақтары</h2><p>Тақырыпты ашып, парақты орында. Сол беттен дайын жұмысыңды мұғалімге жібере аласың.</p>'+directory(us)+(staff(state.user)?inboxLink:'')+schoolFileMaterials(state.items,materialFiles(),grade,null,'worksheet'):[7,8,9,10,11].includes(grade)&&mode==='lab'?indicatorLabLink(grade)+'<p>Жұмысты таңдаңыз. Қадамдарды ретімен орындап, бақылауыңызды журналға жазыңыз.</p><div id="chem-guided-lab" data-grade="'+grade+'"></div>':'<label class="school-search">Тақырыпты табу<input type="search" data-school-search placeholder="Мысалы: су, байланыс, металдар"></label><div class="school-cards">'+us.map(u=>{const s=saved(u);const count=SCHOOL_MODES.filter(m=>s[m]).length;return '<a class="school-card" data-school-card data-search="'+esc((u.title+' '+u.topics.join(' ')).toLowerCase())+'" href="'+u.path+([7,8,9,10,11].includes(grade)&&mode!=='understand'?'#'+mode:'')+'"><small>'+u.grade+'-сынып · '+esc(u.paras)+'</small><h2>'+esc(u.title)+'</h2><p>'+esc(u.life)+'</p><span>'+count+'/6 оқу әрекеті</span><progress max="6" value="'+count+'">'+count+'/6</progress><b>'+([7,8,9,10,11].includes(grade)?(labels[mode]||'Сабақ')+' бөлімін ашу →':'Сабақты ашу →')+'</b></a>';}).join('')+'</div><p data-school-empty hidden>Бұл сөзбен тақырып табылмады.</p><details class="school-materials"><summary>Мұғалімнің материалдары және бұрынғы бөлімдер</summary>'+(parent?ctx.materials(parent):'')+old.map(i=>'<p><a href="'+esc(i.path)+'">'+esc(i.title)+'</a></p>').join('')+(!grade?state.items.filter(i=>i.area==='school'&&i.path!=='/mektep'&&!/\/\d+-synyp(?:\/|$)/.test(i.path)&&i.parent_id===state.items.find(i=>i.path==='/mektep')?.id).map(i=>'<p><a href="'+esc(i.path)+'">'+esc(i.title)+'</a></p>').join(''):'')+'</details>')+'<a href="/mektep/progress'+(grade?'?grade='+grade:'')+'">Менің нәтижелерім →</a></div>');}
+function hub(grade,selectedMode){const mode=selectedMode||([7,8,9,10,11].includes(grade)?tabFor():'understand');const us=SCHOOL_UNITS.filter(u=>!grade||u.grade===grade),parent=rowFor(grade).parent;const old=parent?state.items.filter(i=>i.parent_id===parent.id):[];return shell('<div class="school-path"><a href="/mektep">Мектеп модулі</a><header class="school-hero"><small>Зертте • түсіндір • қолдан</small><h1>'+(grade?grade+'-сынып: химияны түсінемін':'Химия күнделікті өмірде')+'</h1><p>Таныс жағдайдан бастаңыз. Сызбаны зерттеп, тәжірибе жасаңыз және өз шешіміңізді дәлелдеңіз.</p></header><nav class="school-grades" aria-label="Сынып таңдау">'+[7,8,9,10,11].map(g=>'<a '+(grade===g?'aria-current="page"':'')+' href="'+schoolGradePath(g)+'">'+g+'-сынып</a>').join('')+'</nav>'+(grade===7?gradeSevenNav(mode):grade===8?gradeEightNav(mode):grade===9?gradeNineNav(mode):grade===10?gradeTenNav(mode):grade===11?gradeElevenNav(mode):'')+'<p>'+us.length+' оқу бөлімі · жалпы және бейорганикалық химия</p>'+(grade===11?'<p>Бейорганикалық бағыт: ерітінділер, қышқыл-негіздік үдерістер, металдар және кешендер · 6 қадамдық практикум.</p>':'')+([7,8,9,10,11].includes(grade)&&mode==='presentation'?'<h2>Презентациялар</h2>'+schoolFileMaterials(state.items,materialFiles(),grade,null,'presentation'):[7,8,9,10,11].includes(grade)&&mode==='worksheet'?'<h2>Жұмыс парақтары</h2><p>Тақырыпты ашып, парақты орында. Сол беттен дайын жұмысыңды мұғалімге жібере аласың.</p>'+directory(us)+(staff(state.user)?inboxLink:'')+schoolFileMaterials(state.items,materialFiles(),grade,null,'worksheet'):[7,8,9,10,11].includes(grade)&&mode==='lab'?indicatorLabLink(grade)+'<p>Жұмысты таңдаңыз. Қадамдарды ретімен орындап, бақылауыңызды журналға жазыңыз.</p><div id="chem-guided-lab" data-grade="'+grade+'"></div>':'<label class="school-search">Тақырыпты табу<input type="search" data-school-search placeholder="Мысалы: су, байланыс, металдар"></label><div class="school-cards">'+us.map(u=>{const s=saved(u);const count=SCHOOL_MODES.filter(m=>s[m]).length;return '<a class="school-card" data-school-card data-search="'+esc((u.title+' '+u.topics.join(' ')).toLowerCase())+'" href="'+u.path+([7,8,9,10,11].includes(grade)&&mode!=='understand'?'#'+mode:'')+'">'+schoolTopicCover(u)+'<small>'+u.grade+'-сынып · '+esc(u.paras)+'</small><h2>'+esc(u.title)+'</h2><p>'+esc(u.life)+'</p><span>'+count+'/6 оқу әрекеті</span><progress max="6" value="'+count+'">'+count+'/6</progress><b>'+([7,8,9,10,11].includes(grade)?(labels[mode]||'Сабақ')+' бөлімін ашу →':'Сабақты ашу →')+'</b></a>';}).join('')+'</div><p data-school-empty hidden>Бұл сөзбен тақырып табылмады.</p><details class="school-materials"><summary>Мұғалімнің материалдары және бұрынғы бөлімдер</summary>'+(parent?ctx.materials(parent):'')+old.map(i=>'<p><a href="'+esc(i.path)+'">'+esc(i.title)+'</a></p>').join('')+(!grade?state.items.filter(i=>i.area==='school'&&i.path!=='/mektep'&&!/\/\d+-synyp(?:\/|$)/.test(i.path)&&i.parent_id===state.items.find(i=>i.path==='/mektep')?.id).map(i=>'<p><a href="'+esc(i.path)+'">'+esc(i.title)+'</a></p>').join(''):'')+'</details>')+'<a href="/mektep/progress'+(grade?'?grade='+grade:'')+'">Менің нәтижелерім →</a></div>');}
 function materialFiles(){return state.allResources||Object.values(state.resources||{}).flat();}
 function teacherMaterials(u,kind){return schoolFileMaterials(state.items,materialFiles(),u.grade,u,kind);}
 const guidedCatalog=grade=>grade===7?GUIDED_LABS:grade===8?LABS8:grade===9?LABS9:grade===10?LABS10:LABS11;
