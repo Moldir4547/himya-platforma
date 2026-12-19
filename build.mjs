@@ -94,6 +94,11 @@ const files = [
   "school-labs.js",
   "school-curriculum.js",
   "school.css",
+  "school-topics-7.webp",
+  "school-topics-8.webp",
+  "school-topics-9.webp",
+  "school-topics-10.webp",
+  "school-topics-11.webp",
   "bond-models.css",
   "bridge-path.css",
   "bond-practice.css",
@@ -117,7 +122,7 @@ for (const file of files.filter(name => name.endsWith(".js"))) {
 await mkdir("dist", { recursive: true });
 const revision = process.env.GITHUB_SHA || "preview";
 for (const file of files) {
-  if (file.endsWith(".jpg")) {
+  if (/\.(?:jpg|webp)$/i.test(file)) {
     await copyFile(file, `dist/${file}`);
     continue;
   }
