@@ -1,0 +1,19 @@
+/* University lecture covers echo the school topic cards; file controls stay native. */
+#app #main .document-hub .resource-list[data-university-lecture-grid]{
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch;
+}
+#app #main .resource-card:has(> .university-lecture-cover){
+ min-width:0;display:flex!important;flex-direction:column;gap:10px;overflow-wrap:anywhere;
+}
+.university-lecture-cover{
+ display:block;flex:none;min-width:0;width:100%;aspect-ratio:3/2;border-radius:12px;overflow:hidden;
+ background-color:#dbe9ee;background-image:url("university-lecture-topics.webp");
+ background-repeat:no-repeat;background-size:400% 400%;
+ background-position:var(--lecture-x) var(--lecture-y);margin:0 0 3px;
+ box-shadow:inset 0 0 0 1px #547c8f1a;
+}
+#app #main .resource-card:has(> .university-lecture-cover) > .file-type{align-self:flex-start}
+#app #main .resource-card:has(> .university-lecture-cover) > strong{line-height:1.35;font-size:clamp(1rem,1.7vw,1.18rem)}
+#app #main .resource-card:has(> .university-lecture-cover) > .material-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:980px){#app #main .document-hub .resource-list[data-university-lecture-grid]{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:640px){#app #main .document-hub .resource-list[data-university-lecture-grid]{grid-template-columns:minmax(0,1fr)!important;gap:14px;}}
