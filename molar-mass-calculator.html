@@ -6,6 +6,20 @@
 <main id="main">
 <section class="hero"><div class="eyebrow">Химиялық есептеу құралы</div><h1>Молекулалық және молярлық масса калькуляторы</h1><p>Кез келген қолдау көрсетілетін химиялық формуланы енгізіңіз. Элементтердің саны мен массасы анықталып, есептеу реті көрсетіледі.</p></section>
 <nav class="links" aria-label="Құралдар"><a href="molar-mass-calculator.html" aria-current="page">🧮 Калькулятор</a><a href="chemical-formulas.html">📚 Формулалар анықтамалығы</a><a href="university-exercises.html">✍️ Есептер мен жаттығуларға қайту</a></nav>
+<section class="panel basic-calculator" aria-labelledby="basic-calc-heading">
+<h2 id="basic-calc-heading">Кәдімгі калькулятор</h2>
+<p class="small">Қосу, азайту, көбейту, бөлу және пайыз есептеуге арналған.</p>
+<label for="basic-calc-display">Есептеу өрнегі</label>
+<input id="basic-calc-display" class="basic-display" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0" aria-label="Есептеу өрнегі">
+<p id="basic-calc-status" class="small" role="status" aria-live="polite"></p>
+<div class="basic-keys">
+<button type="button" data-basic-key="(">(</button><button type="button" data-basic-key=")">)</button><button type="button" data-basic-key="%">%</button><button type="button" id="basic-calc-back">⌫</button>
+<button type="button" data-basic-key="7">7</button><button type="button" data-basic-key="8">8</button><button type="button" data-basic-key="9">9</button><button type="button" data-basic-key="/">÷</button>
+<button type="button" data-basic-key="4">4</button><button type="button" data-basic-key="5">5</button><button type="button" data-basic-key="6">6</button><button type="button" data-basic-key="*">×</button>
+<button type="button" data-basic-key="1">1</button><button type="button" data-basic-key="2">2</button><button type="button" data-basic-key="3">3</button><button type="button" data-basic-key="-">−</button>
+<button type="button" data-basic-key="0">0</button><button type="button" data-basic-key=".">.</button><button type="button" id="basic-calc-clear">AC</button><button type="button" data-basic-key="+">+</button>
+<button type="button" id="basic-calc-equals" class="basic-equals">=</button>
+</div></section>
 <section class="panel" aria-labelledby="calculator-heading"><h2 id="calculator-heading">Қосылыстың массасын есептеу</h2><p class="small">Мысалы: H₂SO₄, Ca(OH)₂, Al₂(SO₄)₃ немесе CuSO₄·5H₂O.</p>
 <form id="molar-mass-form"><label for="molar-formula">Қосылыс формуласы</label><div class="molar-row"><input id="molar-formula" type="text" maxlength="140" value="H2SO4" list="formula-suggestions" placeholder="H2SO4" autocomplete="off" spellcheck="false" required><button class="primary" type="submit">Есептеу →</button></div><datalist id="formula-suggestions"></datalist></form>
 <div class="molar-examples" aria-label="Жылдам таңдау" id="featured-formulas"></div>
@@ -13,4 +27,4 @@
 <p class="small">Көрсетілген салыстырмалы атомдық массалар оқу мақсатында жуықталған. M — г/моль, ал Mᵣ (немесе иондық торлы заттар үшін салыстырмалы формулалық масса) — өлшемсіз сан.</p></section>
 <section class="panel learning-box"><h2>Калькулятор не істейді?</h2><ul><li>Жақшалы формулалардағы атомдардың санын есептейді: Ca(OH)₂, K₄[Fe(CN)₆].</li><li>Кристаллогидраттарды таниды: CuSO₄·5H₂O.</li><li>Әр элемент үшін атом саны × салыстырмалы атомдық массасын көрсетеді.</li><li>Қате формуланы анықтайды; стандартты массасы жоқ элементтерге болжамды сан бермейді.</li></ul><p class="small">Атомдық массалардың негізі: <a href="https://ciaaw.org/atomic-weights.htm" target="_blank" rel="noopener noreferrer">CIAAW кестесі</a>. Калькулятор оқу мақсаттарына арналған, зертханалық сертификатталған өлшем емес.</p></section>
 <footer class="footer">ChemBridge · Мектеп–университет сабақтастығы</footer>
-</main><script type="module" src="chem-formulas-page.js"></script></body></html>
+</main><script type="module" src="chem-formulas-page.js"></script><script src="chem-basic-calculator.js" defer></script></body></html>
