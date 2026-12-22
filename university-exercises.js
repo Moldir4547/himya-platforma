@@ -1,5 +1,6 @@
 import {HOME,GUIDED} from './university-exercises-sets.js';
 import {attachMolarMassCalculator} from './chem-molar-mass.js';
+import {exerciseCalculatorMarkup,wireExerciseCalculator} from './exercise-calculator.js';
 import {BOOKS,AUTHORS,MODULES,checkNumber} from './university-exercises-data.js';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,7 +16,7 @@ function exercise(task,name,id){
  let ref='';
  if(task.book){const b=BOOKS[task.book];ref='<p class="exercise-ref">'+esc(b.title)+' ('+b.year+'), '+task.page+'-бет (PDF: '+(task.page+b.pdfOffset)+'-бет) · '+esc(task.number)+'. Шарттың мәтіні ықшамдалды немесе тексеруге бейімделді.</p>';}
  const [, ,unit]=task.check||[];
- return '<section class="exercise-card" data-task="'+id+'"><h3>'+esc(name)+'</h3>'+ref+'<p>'+esc(task.prompt)+'</p>'+workboard(id)+(task.check?'<form class="exercise-check"><label>Сандық жауап'+(unit?' ('+esc(unit)+')':'')+'<input type="text" inputmode="decimal" maxlength="30" autocomplete="off"></label><button class="primary" type="submit">Жауапты тексеру</button></form><p class="exercise-feedback" role="status"></p>':'<p>Жауабыңызды тақтаға жазыңыз, кейін үлгі шешіммен салыстырыңыз.</p>')+'<details><summary>Алғашқы қадамға көмек</summary><p>'+esc(task.steps[0][1])+'</p></details><details data-solution><summary>Толық шешу жолы мен дұрыс жауап</summary>'+steps(task)+'</details></section>';
+ return '<section class="exercise-card" data-task="'+id+'"><h3>'+esc(name)+'</h3>'+ref+'<p>'+esc(task.prompt)+'</p>'+workboard(id)+(task.check?exerciseCalculatorMarkup()+'<form class="exercise-check"><label>Сандық жауап'+(unit?' ('+esc(unit)+')':'')+'<input type="text" inputmode="decimal" maxlength="30" autocomplete="off"></label><button class="primary" type="submit">Жауапты тексеру</button></form><p class="exercise-feedback" role="status"></p>':'<p>Жауабыңызды тақтаға жазыңыз, кейін үлгі шешіммен салыстырыңыз.</p>')+'<details><summary>Алғашқы қадамға көмек</summary><p>'+esc(task.steps[0][1])+'</p></details><details data-solution><summary>Толық шешу жолы мен дұрыс жауап</summary>'+steps(task)+'</details></section>';
 }
 function render(focus=false){
  const m=MODULES.find(v=>v.id===topic.value)||MODULES[0];
@@ -34,7 +35,8 @@ function render(focus=false){
   const key=card.dataset.task;
   const t=key==='homework'?chosen:m.practice;
   wireBoard(card,'cb-university-exercises-v1:'+m.id+':'+(key==='homework'?[chosen.book,chosen.page,chosen.number].join(':'):key));
-  const form=card.querySelector('form');if(!form)return;
+  wireExerciseCalculator(card);
+  const form=card.querySelector('.exercise-check');if(!form)return;
   form.onsubmit=ev=>{
    ev.preventDefault();
    const input=form.querySelector('input'),[n,tol]=t.check,res=checkNumber(input.value,n,tol),msg=card.querySelector('.exercise-feedback');
