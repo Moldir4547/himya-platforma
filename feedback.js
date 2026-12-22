@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const config=window.__CHEM_CONFIG__||{};
-const root=String(config.supabaseUrl||'').replace(/\\/$/,'');
+const root=String(config.supabaseUrl||'').replace(/\/$/,'');
 const key=config.supabaseAnonKey||'';
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,value,error=false)=>{const el=$(id);el.textContent=value;el.classList.toggle('status-error',error);};
