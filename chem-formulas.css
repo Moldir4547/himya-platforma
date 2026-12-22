@@ -4,3 +4,11 @@
 .basic-keys button{min-height:58px;border:1px solid var(--edge);border-radius:12px;background:var(--soft);color:var(--ink);font-size:1.25rem;font-weight:650}
 .basic-keys button:hover{filter:brightness(.95)}
 .basic-keys .basic-equals{grid-column:1/-1;background:#5638a6;color:white;border-color:#5638a6;font-size:1.5rem}
+
+.formula-reference{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.formula-reference article{border:1px solid var(--edge);border-radius:14px;padding:15px;background:var(--page);min-width:0}
+.formula-reference h3{font-size:1rem;margin:0 0 8px}
+.formula-reference p{margin:6px 0}
+.formula-reference .law{font-size:1.35rem;font-weight:800;color:#6039a8;overflow-wrap:anywhere;padding:7px 0}
+@media(max-width:650px){.formula-reference{grid-template-columns:1fr}}
+@media(prefers-color-scheme:dark){.formula-reference .law{color:#d4b0ff}}
