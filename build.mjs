@@ -2,9 +2,9 @@ import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 const files = [
   "index.html",
   "research-nav.js",
-  "chembridge-lab.html",
-  "chembridge-lab.css",
-  "chembridge-lab.js",
+  "feedback.html",
+  "feedback.css",
+  "feedback.js",
   "research-cabinet.html",
   "research-cabinet.css",
   "research-cabinet.js",
@@ -140,7 +140,7 @@ for (const file of files) {
       /(["'])(\.\/[a-zA-Z0-9_.-]+\.js)\1/g,
       (_, q, p) => `${q}${p}?v=${revision}${q}`,
     );
-  if (file === "index.html" || file === "chembridge-lab.html" || file === "teacher-games.html" || file === "chem-missions.html" || file === "university-exercises.html" || file === "electron-shells.html")
+  if (file === "index.html" || file === "feedback.html" || file === "teacher-games.html" || file === "chem-missions.html" || file === "university-exercises.html" || file === "electron-shells.html")
     text = text.replace(
       /((?:src|href)=["'])([a-zA-Z0-9_.-]+\.(?:js|css))(["'])/g,
       (_, a, p, q) => `${a}${p}?v=${revision}${q}`,
