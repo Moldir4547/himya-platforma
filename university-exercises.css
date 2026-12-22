@@ -53,3 +53,24 @@
 .exercise-calculator-actions button:last-child{background:var(--accent);color:#fff;border-color:var(--accent)}
 .exercise-calculator-status{min-height:1.4em;margin:.45rem 0 0}
 @media(max-width:540px){.exercise-calculator-keys{max-width:none}.exercise-calculator-heading{display:block}}
+
+/* Two coordinated study tools at each numeric question: calculator + reference. */
+.exercise-tools-grid{display:grid;grid-template-columns:minmax(275px,.85fr) minmax(0,1.15fr);gap:1rem;align-items:start;margin:1rem 0}
+.exercise-tools-grid .exercise-calculator{margin:0;min-width:0}
+.exercise-formula-reference{min-width:0;border:1px solid var(--line);border-radius:.8rem;background:var(--panel);padding:1rem}
+.formula-reference-heading{display:flex;flex-direction:column;gap:.18rem;margin-bottom:.7rem}
+.formula-reference-heading strong{font-size:1.08rem}
+.formula-reference-heading span,.formula-reference-note{font-size:.87rem;color:var(--muted)}
+.formula-reference-search{font-size:.9rem;margin:.7rem 0;display:block}
+.formula-reference-search input{width:100%;display:block;margin-top:.3rem;border:1px solid var(--line);border-radius:.55rem;background:var(--panel);color:var(--ink);padding:.6rem;font:inherit;font-weight:400;min-height:2.6rem}
+.formula-reference-scroll{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:.6rem}
+.formula-reference-table{width:100%;border-collapse:collapse;font-size:.87rem}
+.formula-reference-table th,.formula-reference-table td{padding:.65rem .5rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.formula-reference-table thead th{position:sticky;top:0;background:var(--soft);z-index:1}
+.formula-reference-table tbody th{width:39%;font-weight:700}
+.formula-reference-table tbody th strong{display:block;white-space:normal;overflow-wrap:anywhere;color:var(--ink)}
+.formula-reference-table small{display:block;font-weight:400;color:var(--muted);margin-top:.2rem}
+.formula-reference-table .formula-unit{padding-top:.3rem;border-top:1px dotted var(--line);margin-top:.45rem;color:var(--ink)}
+.formula-reference-note{margin:.6rem 0 0}
+@media(max-width:950px){.exercise-tools-grid{grid-template-columns:minmax(0,1fr)}.formula-reference-scroll{max-height:340px}}
+@media print{.exercise-tools-grid{display:none}}
