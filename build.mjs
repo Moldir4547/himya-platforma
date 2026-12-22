@@ -37,6 +37,11 @@ const files = [
   "university-lecture-covers.css",
   "university-lecture-topics.webp",
   "university-exercises.html",
+  "molar-mass-calculator.html",
+  "chemical-formulas.html",
+  "chem-formulas.css",
+  "chem-formulas-page.js",
+  "chem-formula-catalog.js",
   "electron-shells.html",
   "electron-shells.css",
   "electron-shells.js",
@@ -141,7 +146,7 @@ for (const file of files) {
       /(["'])(\.\/[a-zA-Z0-9_.-]+\.js)\1/g,
       (_, q, p) => `${q}${p}?v=${revision}${q}`,
     );
-  if (file === "index.html" || file === "feedback.html" || file === "teacher-games.html" || file === "chem-missions.html" || file === "university-exercises.html" || file === "electron-shells.html")
+  if (file === "index.html" || file === "feedback.html" || file === "teacher-games.html" || file === "chem-missions.html" || file === "university-exercises.html" || file === "molar-mass-calculator.html" || file === "chemical-formulas.html" || file === "electron-shells.html")
     text = text.replace(
       /((?:src|href)=["'])([a-zA-Z0-9_.-]+\.(?:js|css))(["'])/g,
       (_, a, p, q) => `${a}${p}?v=${revision}${q}`,

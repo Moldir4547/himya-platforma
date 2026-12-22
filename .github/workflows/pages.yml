@@ -30,7 +30,7 @@ jobs:
         run: |
           node --check app.js
           node --check store.js
-          node --test tests/platform.mjs tests/redox.mjs tests/molar-mass.mjs
+          node --test tests/platform.mjs tests/redox.mjs tests/molar-mass.mjs tests/chem-formula-catalog.mjs
           python3 tests/integration.py
           python3 tests/security.py
       - name: Build public assets only
