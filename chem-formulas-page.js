@@ -18,8 +18,7 @@ if($('molar-mass-form')){
 }
 if($('formula-list')){
  const search=$('formula-search'),category=$('formula-category');
- category.innerHTML+='
-'+FORMULA_CATEGORIES.map(item=>'<option value="'+escape(item)+'">'+escape(item)+'</option>').join('');
+ category.innerHTML+=FORMULA_CATEGORIES.map(item=>'<option value="'+escape(item)+'">'+escape(item)+'</option>').join('');
  function render(){
   const list=searchCompounds(search.value,category.value);
   $('formula-count').textContent='Табылған формулалар: '+list.length+' / '+COMPOUNDS.length;
