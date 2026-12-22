@@ -176,7 +176,9 @@ export const COMPOUNDS = Object.freeze(ROWS.trim().split('\n').map((line, index)
 }));
 const TO_SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';
 export const prettyFormula = source => String(source)
-  .replace(/[0-9]/g, n => TO_SUBSCRIPT[Number(n)]);
+  .replace(/([·])([1-9][0-9]*)/g, (_, dot, coefficient) => dot + '§' + coefficient.split('').join('§'))
+  .replace(/[0-9]/g, n => TO_SUBSCRIPT[Number(n)])
+  .replace(/§([₀-₉])/g, (_, n) => String(TO_SUBSCRIPT.indexOf(n)));
 export const searchCompounds = (query = '', category = 'all') => {
   const q = String(query).trim().toLocaleLowerCase('kk-KZ').replace(/[₀-₉]/g, n => String(TO_SUBSCRIPT.indexOf(n))).replace(/\s+/g,'');
   return COMPOUNDS.filter(item =>
