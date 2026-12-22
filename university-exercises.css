@@ -10,35 +10,6 @@
 .exercise-ref{color:var(--muted)}.exercise-video{display:inline-block;margin-top:.35rem}.exercise-page h2:focus{outline:none}
 @media (max-width:540px){.exercise-check button{width:100%}.exercise-board svg{aspect-ratio:1.4 / 1}}
 
-/* Small in-place calculator: existing exercise pages and workboards remain unchanged. */
-.molar-section{background:linear-gradient(135deg,var(--panel),var(--soft));border:2px solid var(--line)}
-.molar-section h2{font-size:clamp(1.25rem,3vw,1.65rem)}
-.molar-form{margin-top:1rem}
-.molar-form label{display:block;margin-bottom:.35rem}
-.molar-row{display:flex;gap:.65rem;flex-wrap:wrap}
-.molar-row input{flex:1 1 16rem;min-width:0;max-width:34rem;min-height:2.8rem;border:1px solid var(--line);border-radius:.5rem;padding:.6rem .75rem;background:var(--panel);color:var(--ink);font:inherit}
-.molar-examples{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.75rem 0}
-.molar-examples span{color:var(--muted);font-size:.9rem}
-.molar-examples button{padding:.25rem .6rem;min-height:2rem;font-weight:650}
-#molar-result{min-height:3rem;border:1px solid var(--line);background:var(--panel);padding:1rem;border-radius:.7rem;overflow-wrap:anywhere}
-#molar-result[data-state=error]{color:var(--bad);border-color:var(--bad)}
-.molar-total{font-size:1.15rem;color:var(--ink)}
-.molar-table-wrap{overflow-x:auto}
-.molar-table{border-collapse:collapse;width:100%;font-size:.94rem}
-.molar-table th,.molar-table td{padding:.4rem .65rem;border:1px solid var(--line);text-align:left}
-.molar-table thead{background:var(--soft)}
-.molar-working{overflow-wrap:anywhere}
-.molar-note{font-size:.88rem;color:var(--muted)}
-#molar-insert{margin-top:.7rem}
-@media(max-width:540px){.molar-row .primary{width:100%}.molar-row input{flex:1 1 100%}}
-
-.exercise-reference-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0}
-.exercise-reference-card{display:flex;flex-direction:column;gap:.25rem;padding:1rem 1.2rem;border-radius:.8rem;border:1px solid var(--line);background:var(--soft);text-decoration:none;color:var(--ink)}
-.exercise-reference-card strong{font-size:1.05rem}
-.exercise-reference-card span{font-size:.9rem;color:var(--muted)}
-.exercise-reference-card:hover,.exercise-reference-card:focus-visible{border-color:var(--accent);text-decoration:underline}
-@media(max-width:560px){.exercise-reference-links{grid-template-columns:1fr}}
-
 .exercise-calculator{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:var(--soft)}
 .exercise-calculator-heading{display:flex;gap:.4rem 1rem;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin-bottom:.65rem}
 .exercise-calculator-heading strong{font-size:1.05rem}
