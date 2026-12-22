@@ -4,15 +4,26 @@ let expr='',finished=false;
 const allowed=/^[0-9+*/().%\-\s]+$/;
 function render(){display.value=expr||'0';display.setAttribute('aria-label','Есептеу өрнегі: '+(expr||'0'));}
 function append(v){if(finished&&!/[+*/%)]/.test(v))expr='';finished=false;if(expr.length<100)expr+=v;render();}
+function evaluateExpression(source){
+ const tokens=source.match(/\d+(?:\.\d+)?|[()+\-*/%]/g)||[];
+ if(tokens.join('')!==source.replace(/\s/g,''))throw Error('invalid');
+ let i=0;
+ function primary(){
+  const t=tokens[i++];
+  if(t==='+'||t==='-'){const v=primary();return t==='-'?-v:v;}
+  if(t==='('){const v=add();if(tokens[i++]!==')')throw Error('paren');return v;}
+  if(!t||!/^\d/.test(t))throw Error('number');
+  return Number(t);
+ }
+ function mul(){let v=primary();while(['*','/','%'].includes(tokens[i])){const op=tokens[i++],n=primary();v=op==='*'?v*n:op==='/'?v/n:v%n;}return v;}
+ function add(){let v=mul();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],n=mul();v=op==='+'?v+n:v-n;}return v;}
+ const v=add();if(i!==tokens.length||!Number.isFinite(v))throw Error('result');return v;
+}
 function calculate(){
  if(!expr.trim())return;
  if(!allowed.test(expr)||/[+*/.%-]$/.test(expr)){$('basic-calc-status').textContent='Өрнекті тексеріңіз.';return;}
- try{
-  // Only arithmetic characters are accepted; no identifiers, properties, or function calls.
-  const value=Function('"use strict";return ('+expr+')')();
-  if(!Number.isFinite(value))throw Error('Нәтиже анықталмайды.');
-  expr=String(Number(value.toPrecision(12)));finished=true;$('basic-calc-status').textContent='Нәтиже';render();
- }catch{$('basic-calc-status').textContent='Өрнекті есептеу мүмкін болмады.';}
+ try{const value=evaluateExpression(expr);expr=String(Number(value.toPrecision(12)));finished=true;$('basic-calc-status').textContent='Нәтиже';render();}
+ catch{$('basic-calc-status').textContent='Өрнекті есептеу мүмкін болмады.';}
 }
 document.querySelectorAll('[data-basic-key]').forEach(b=>b.addEventListener('click',()=>append(b.dataset.basicKey)));
 $('basic-calc-equals').addEventListener('click',calculate);
