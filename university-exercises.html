@@ -8,6 +8,24 @@
 <button type="button" data-mode="bozh" aria-pressed="false">БӨЖ · өздік жұмыс</button>
 </nav>
 <div class="exercise-topic"><label>Тақырып <select id="exercise-topic"></select></label></div>
+<section class="exercise-card molar-section" aria-labelledby="molar-heading">
+<h2 id="molar-heading">🧮 Молекулалық және молярлық масса калькуляторы</h2>
+<p>Есеп шығарғанда қосылыстың формуласын енгізіңіз. Әр элементтің атом саны, салыстырмалы атомдық массасы және есептеу қадамдары көрсетіледі.</p>
+<form id="molar-mass-form" class="molar-form"><label for="molar-formula">Қосылыстың формуласы</label>
+<div class="molar-row"><input id="molar-formula" type="text" value="H2SO4" maxlength="140" required autocomplete="off" spellcheck="false" placeholder="H2SO4 немесе Ca(OH)2"><button class="primary" type="submit">Массасын есептеу</button></div>
+</form>
+<div class="molar-examples" aria-label="Дайын формулалар">
+<span>Мысалдар:</span>
+<button type="button" data-molar-example="H2O">H₂O</button>
+<button type="button" data-molar-example="H2SO4">H₂SO₄</button>
+<button type="button" data-molar-example="Ca(OH)2">Ca(OH)₂</button>
+<button type="button" data-molar-example="Al2(SO4)3">Al₂(SO₄)₃</button>
+<button type="button" data-molar-example="CuSO4·5H2O">CuSO₄·5H₂O</button>
+</div>
+<div id="molar-result" role="status" aria-live="polite" aria-atomic="true">Формуланы енгізіп, «Массасын есептеу» батырмасын басыңыз.</div>
+<button id="molar-insert" type="button" disabled>Есептеу нәтижесін жұмыс тақтасына енгізу ↓</button>
+<p class="molar-note">Молекулалық заттар үшін Mᵣ — салыстырмалы молекулалық масса. Иондық қосылыстар үшін салыстырмалы формулалық масса қолданылады. Кестедегі атомдық массалар оқу есептеріне жуықталған.</p>
+</section>
 <div id="exercise-content"></div>
 <noscript>Есептерді ашу үшін JavaScript қосулы болуы қажет.</noscript>
 </main><script type="module" src="university-exercises.js"></script></body></html>

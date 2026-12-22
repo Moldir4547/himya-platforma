@@ -1,4 +1,5 @@
 import {HOME,GUIDED} from './university-exercises-sets.js';
+import {attachMolarMassCalculator} from './chem-molar-mass.js';
 import {BOOKS,AUTHORS,MODULES,checkNumber} from './university-exercises-data.js';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -74,3 +75,4 @@ function wireBoard(card,key){
 topic.onchange=()=>{selected='';render(true);};
 document.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{mode=btn.dataset.mode;selected='';render(true);});
 render();
+attachMolarMassCalculator();

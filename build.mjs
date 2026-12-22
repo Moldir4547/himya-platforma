@@ -43,6 +43,7 @@ const files = [
   "electron-shells-data.js",
   "university-exercises.css",
   "university-exercises.js",
+  "chem-molar-mass.js",
   "university-exercises-data.js",
   "university-exercises-sets.js",
   "university-labs.js",
