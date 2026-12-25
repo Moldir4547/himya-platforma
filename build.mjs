@@ -26,6 +26,7 @@ const files = [
   "platform-utils.js",
   "learning.js",
   "teacher-journey.js",
+  "learning-bridge.js",
   "bridge-book.js",
   "bridge-evidence.js",
   "bridge-diagnostic.js",
