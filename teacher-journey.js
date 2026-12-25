@@ -1,4 +1,5 @@
 import {createBridgeDiagnostic} from './bridge-diagnostic.js';
+import {learningBridgeView,bindLearningBridge} from './learning-bridge.js';
 import {stepEvidence,textbookComparison,evidenceOverview} from './bridge-evidence.js';
 import {bookReading,readingId} from './bridge-book.js';
 import {curriculumReviewView,createContinuityPractice} from './continuity-assessment.js';
@@ -378,7 +379,7 @@ export const CONTINUITY_LADDERS = [
   }
 ];
 export function bridgeModuleView(){
- return '<div class="tj-page cb-module"><header class="tj-page-head"><span class="tj-eyebrow">МЕКТЕП → ЖОО → МҰҒАЛІМ ПРАКТИКАСЫ</span><h1>Сабақтастық көпірі</h1><p>Бір химиялық ұғым мектепте қалай қалыптасады және университетте қалай тереңдейді? Тақырыпты таңдап, білімнің, түсіндірудің және тапсырманың өзгерісін салыстырыңыз.</p><a class="tj-text-link" href="'+JOURNEY_PATH+'">Салыстыру және жоспар →</a></header>'+continuityView()+'<section class="tj-start"><h2>Келесі қадам — оқушыға түсіндіру</h2><p>ЖОО-дағы ғылыми түсінікті оқушының жасына сай модельге айналдырыңыз. Модель нені түсіндіреді және қай жерде жеткіліксіз екенін белгілеңіз.</p><a href="'+JOURNEY_PATH+'">Мұғалімнің түсіндіру жоспарын құру →</a></section></div>';
+ return '<div class="tj-page cb-module"><header class="tj-page-head"><span class="tj-eyebrow">МЕКТЕП → ЖОО → МҰҒАЛІМ ПРАКТИКАСЫ</span><h1>Сабақтастық көпірі</h1><p>Бір химиялық ұғым мектепте қалай қалыптасады және университетте қалай тереңдейді? Тақырыпты таңдап, білімнің, түсіндірудің және тапсырманың өзгерісін салыстырыңыз.</p><a class="tj-text-link" href="'+JOURNEY_PATH+'">Салыстыру және жоспар →</a></header>'+learningBridgeView()+continuityView()+'<section class="tj-start"><h2>Келесі қадам — оқушыға түсіндіру</h2><p>ЖОО-дағы ғылыми түсінікті оқушының жасына сай модельге айналдырыңыз. Модель нені түсіндіреді және қай жерде жеткіліксіз екенін белгілеңіз.</p><a href="'+JOURNEY_PATH+'">Мұғалімнің түсіндіру жоспарын құру →</a></section></div>';
 }
 function bondExpansionView(){
  return `<section class="cb-bond-expansion" aria-labelledby="cb-bond-expansion-title">
@@ -911,6 +912,7 @@ export function continuityView(){
  return '<section class="cb-continuity" id="continuity-ladder" aria-labelledby="cb-continuity-title"><header class="cb-section-head"><div><span class="tj-eyebrow">CHEMBRIDGE · САБАҚТАСТЫҚ КАРТАСЫ</span><h2 id="cb-continuity-title">Мектептен ЖОО-ға: білімнің күрделену картасы</h2><p>Тақырыпты таңдаңыз: мектептегі негізден ЖОО-дағы ғылыми түсіндіруге дейін көтеріліңіз.</p></div><span class="cb-count">8 тақырып<br><b>4 қадам</b></span></header>'+evidenceOverview(CONTINUITY_LADDERS)+bhtnSyllabusMatrix()+'<div class="cb-topic-picker" role="group" aria-label="Салыстыратын тақырып">'+CONTINUITY_LADDERS.map((t,i)=>'<button type="button" data-cb-topic="'+t.id+'" aria-pressed="'+(i===0)+'" aria-controls="cb-ladder-panel">'+esc(t.title)+'</button>').join('')+'</div><div data-cb-diagnostic></div><div id="cb-ladder-panel" data-cb-panel>'+ladderPanel('bond')+'</div><div data-cb-practice></div><p class="cb-selection-status" data-cb-status role="status" aria-live="polite"></p><p class="cb-reading-note">Құжаттар бойынша сабақтастық пен осы әрекеттегі нәтиже бөлек көрсетіледі. Тапсырма ұпайы бағдарламалардың сәйкестік пайызы емес.</p></section>';
 }
 function bindContinuity(root,state,store){
+ bindLearningBridge(root,state);
  const section=root.querySelector('.cb-continuity');if(!section)return;
  const practice=createContinuityPractice({section,state,ladders:CONTINUITY_LADDERS,store});practice.show('bond');
  const diagnostic=createBridgeDiagnostic({section,state,ladders:CONTINUITY_LADDERS});diagnostic.show('bond');
