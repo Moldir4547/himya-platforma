@@ -451,6 +451,20 @@ export function bridgeProgress(value){
  return progress;
 }
 const getUnit=([grade,slug])=>SCHOOL_UNITS.find(u=>u.grade===grade&&u.slug===slug);
+
+function stageVisual(kind){
+ if(kind==='school')return '<div class="cb-lb-visual cb-lb-visual-school" aria-hidden="true"><span class="cb-lb-atom-core"></span><span class="cb-lb-atom-orbit cb-lb-atom-orbit-a"></span><span class="cb-lb-atom-orbit cb-lb-atom-orbit-b"></span><span class="cb-lb-atom-electron cb-lb-atom-electron-a"></span><span class="cb-lb-atom-electron cb-lb-atom-electron-b"></span><span class="cb-lb-visual-label">АТОМ</span></div>';
+ if(kind==='bridge')return '<div class="cb-lb-visual cb-lb-visual-bridge" aria-hidden="true"><span class="cb-lb-network-line cb-lb-network-line-a"></span><span class="cb-lb-network-line cb-lb-network-line-b"></span><span class="cb-lb-network-line cb-lb-network-line-c"></span><span class="cb-lb-network-node cb-lb-network-node-a"></span><span class="cb-lb-network-node cb-lb-network-node-b"></span><span class="cb-lb-network-node cb-lb-network-node-c"></span><span class="cb-lb-network-node cb-lb-network-node-d"></span><span class="cb-lb-visual-label">БАЙЛАНЫС</span></div>';
+ return '<div class="cb-lb-visual cb-lb-visual-university" aria-hidden="true"><span class="cb-lb-mo-core"></span><span class="cb-lb-mo-lobe cb-lb-mo-lobe-a"></span><span class="cb-lb-mo-lobe cb-lb-mo-lobe-b"></span><span class="cb-lb-mo-orbit"></span><span class="cb-lb-visual-label">ОРБИТАЛЬ</span></div>';
+}
+function schoolKnowledgeScheme(p){
+ const chips=p.prereq.map(ref=>{
+  const unit=getUnit(ref);if(!unit)return '';
+  return '<li><a data-lb-school href="'+esc(unit.path)+'"><span class="cb-lb-chip-grade">'+unit.grade+'-сынып</span><span class="cb-lb-chip-title">'+esc(unit.title)+'</span><span class="cb-lb-chip-open">Тақырыпты қайталау →</span></a></li>';
+ }).join('');
+ return '<div class="cb-lb-knowledge-map"><div class="cb-lb-knowledge-head"><span>Нені білу керек?</span><small>Мектептегі тірек тақырыптар</small></div><ol class="cb-lb-knowledge-track">'+chips+'</ol></div>';
+}
+
 function schoolReferences(p){
  return p.prereq.map(ref=>{
   const unit=getUnit(ref);
@@ -468,9 +482,9 @@ export function learningBridgePanel(week,record={}){
  return '<div class="cb-lb-lesson" data-lb-current="'+week+'">'+
  '<header class="cb-lb-lesson-head"><span class="cb-lb-overline">ДӘРІС '+week+' / 15 · МЕКТЕП–ЖОО ӨТПЕЛІ МОДУЛІ</span><h4>'+esc(l.title)+'</h4><p>Нақты 2026–2027 силлабусы бойынша. Әр тақырыпта алғышарт → қате түсінікті түзету → жоғары деңгейде қолдану тізбегін орындаңыз.</p></header>'+
  '<div class="cb-lb-stages">'+
- '<article class="cb-lb-stage cb-lb-school"><span class="cb-lb-step">01 · МЕКТЕП</span><h5>Нені білу керек?</h5><p>'+esc(l.school)+'</p><ul>'+schoolReferences(p)+'</ul><p class="cb-lb-codes"><strong>КТЖ мақсаттары:</strong> '+esc(p.codes)+'</p></article>'+
- '<article class="cb-lb-stage cb-lb-bridge"><span class="cb-lb-step">02 · САБАҚТАСТЫҚ КӨПІРІ</span><h5>Не жетіспеуі мүмкін?</h5><p>'+esc(p.gap)+'</p><p><strong>Өтпелі түсіндіру:</strong> '+esc(p.model)+'</p><span class="cb-lb-state">'+(doneBridge?'✓ Өтпелі сұрақ орындалды':'Өтпелі тапсырманы орындаңыз')+'</span></article>'+
- '<article class="cb-lb-stage cb-lb-university"><span class="cb-lb-step">03 · ЖОО · 1-КУРС</span><h5>Қалай тереңдейді?</h5><p>'+esc(l.university)+'</p><p><strong>Қолдану жағдайы:</strong> '+esc(l.context)+'</p><a href="./universitet/teoriya">Университет дәрістеріне өту →</a><span class="cb-lb-state">'+(doneTransfer?'✓ Жаңа жағдайға қолданылды':'Жаңа жағдайда тексеріңіз')+'</span></article>'+
+ '<article class="cb-lb-stage cb-lb-school"><span class="cb-lb-step">01 · МЕКТЕП</span><div class="cb-lb-stage-title"><h5>Нені білу керек?</h5>'+stageVisual('school')+'</div><p>'+esc(l.school)+'</p>'+schoolKnowledgeScheme(p)<p class="cb-lb-codes"><strong>КТЖ мақсаттары:</strong> '+esc(p.codes)+'</p></article>'+
+ '<article class="cb-lb-stage cb-lb-bridge"><span class="cb-lb-step">02 · САБАҚТАСТЫҚ КӨПІРІ</span><div class="cb-lb-stage-title"><h5>Не жетіспеуі мүмкін?</h5>'+stageVisual('bridge')+'</div><p>'+esc(p.gap)+'</p><p><strong>Өтпелі түсіндіру:</strong> '+esc(p.model)+'</p><span class="cb-lb-state">'+(doneBridge?'✓ Өтпелі сұрақ орындалды':'Өтпелі тапсырманы орындаңыз')+'</span></article>'+
+ '<article class="cb-lb-stage cb-lb-university"><span class="cb-lb-step">03 · ЖОО · 1-КУРС</span><div class="cb-lb-stage-title"><h5>Қалай тереңдейді?</h5>'+stageVisual('university')+'</div><p>'+esc(l.university)+'</p><p><strong>Қолдану жағдайы:</strong> '+esc(l.context)+'</p><a data-lb-school href="/universitet/teoriya">Университет дәрістеріне өту →</a><span class="cb-lb-state">'+(doneTransfer?'✓ Жаңа жағдайға қолданылды':'Жаңа жағдайда тексеріңіз')+'</span></article>'+
  '</div>'+
  '<div class="cb-lb-activities"><section class="cb-lb-activity"><h5>1. Өтпелі сұрақ · қате түсінікті түзету</h5><p>Мектеп білімін еске түсіріп, жаңа ұғыммен байланысын түсіндіріңіз.</p><form data-lb-form="bridge"><fieldset><legend>'+esc(p.bridge)+'</legend>'+bridgeChoice+'</fieldset><button type="submit">Жауабымды түсіндірумен тексеру</button></form><p class="cb-lb-feedback" data-lb-feedback="bridge" role="status"></p></section>'+
  '<section class="cb-lb-activity"><h5>2. Университетте қолдану · жауап + дәлел</h5><p>Мектептегі білімді ғылыми модель немесе есеппен негіздеңіз.</p><form data-lb-form="transfer"><fieldset><legend>'+esc(l.question)+'</legend>'+uChoices+'</fieldset><fieldset><legend>Жауапты қандай дәлел негіздейді?</legend>'+reasons+'</fieldset><button type="submit">Қолдануды тексеру</button></form><p class="cb-lb-feedback" data-lb-feedback="transfer" role="status"></p></section></div>'+
