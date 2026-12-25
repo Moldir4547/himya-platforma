@@ -224,3 +224,19 @@
 .cb-bond-misconceptions details p,.cb-bond-docs p{font-size:.92rem;line-height:1.72;margin:12px 0 2px}
 .cb-bond-docs{margin-top:20px;background:#edf6f7}
 @media(max-width:720px){.cb-bond-phase{grid-template-columns:minmax(0,1fr)}.cb-bond-phase-visual{min-height:100px;flex-direction:row;flex-wrap:wrap}.cb-bond-matrix{grid-template-columns:minmax(0,1fr)}}
+
+/* School curriculum evidence mapping, scoped to the existing continuity section. */
+.cb-ktz-map{margin:24px 0;padding:clamp(16px,2.8vw,26px);border:1px solid #cfdee8;border-radius:20px;background:#f7fafc;color:#203c4a}
+.cb-ktz-map header h4{font-size:clamp(1.2rem,2.3vw,1.55rem);margin:8px 0}
+.cb-ktz-map header p{line-height:1.7;margin:6px 0 16px;color:#466170}
+.cb-ktz-scroll{overflow-x:auto;border-radius:13px;border:1px solid #d3e3e9;background:#fff}
+.cb-ktz-map table{width:100%;border-collapse:collapse;text-align:left}
+.cb-ktz-map th,.cb-ktz-map td{padding:13px 15px;border-bottom:1px solid #e5edf1;vertical-align:top;line-height:1.65}
+.cb-ktz-map thead th{background:#e4f0f5;font-size:.85rem;color:#154a63}
+.cb-ktz-map tbody th{white-space:nowrap;font-weight:800;color:#215a77}
+.cb-ktz-map td p{margin:3px 0 0;font-size:.9rem}
+.cb-ktz-map td code{white-space:normal;overflow-wrap:anywhere;font-size:.8rem;color:#185071}
+.cb-ktz-conclusion{background:#e5f4ee;border-left:4px solid #2b886f;border-radius:12px;padding:15px 18px;margin-top:15px}
+.cb-ktz-conclusion p,.cb-ktz-caveat{margin:8px 0 0;line-height:1.7;font-size:.9rem}
+.cb-ktz-caveat{color:#586977}
+@media(max-width:640px){.cb-ktz-map th,.cb-ktz-map td{padding:10px 9px}.cb-ktz-map table{font-size:.84rem}}
