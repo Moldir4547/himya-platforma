@@ -1,38 +1,21 @@
 import {createStore} from './store.js';
-import {learningBridgeView,bindLearningBridge} from './learning-bridge.js';
+import {bindLearningBridge,learningBridgeView} from './learning-bridge.js';
 
-// Mount the interactive 15-lesson bridge inside the real application route.
-// app.js renders the page from the content catalogue; this small adapter keeps
-// that route connected without replacing the existing catalogue or materials.
-export function mountLearningBridgeOnPage(root,store=createStore()){
- if(!root)return null;
- const bound=new WeakSet();
- const mount=()=>{
-  const pageHead=root.querySelector('.page-head.bridge');
-  if(!pageHead||root.querySelector('.cb-learning-bridge'))return;
-  pageHead.insertAdjacentHTML('afterend',learningBridgeView());
-  const host=root.querySelector('.cb-learning-bridge');
-  if(!host)return;
-  Promise.resolve(store.currentUser()).then(user=>{
-   if(root.contains(host)&&!bound.has(host)){
-    bindLearningBridge(root,{user:user||null});
-    bound.add(host);
-   }
-  }).catch(()=>{
-   if(root.contains(host)&&!bound.has(host)){
-    bindLearningBridge(root,{user:null});
-    bound.add(host);
-   }
-  });
+const app=document.querySelector('#app');
+if(app){
+ let mounted=false;
+ const mount=async()=>{
+  const head=app.querySelector('.page-head.bridge');
+  if(!head||app.querySelector('.cb-learning-bridge'))return;
+  head.insertAdjacentHTML('afterend',learningBridgeView());
+  const store=createStore();
+  let user=null;
+  try{user=await store.currentUser();}catch{}
+  const host=app.querySelector('.cb-learning-bridge');
+  if(host)bindLearningBridge(app,{user:user||null});
+  mounted=true;
  };
+ const observer=new MutationObserver(()=>{if(!mounted)mount();});
+ observer.observe(app,{childList:true,subtree:true});
  mount();
- if(typeof MutationObserver==='undefined')return null;
- const observer=new MutationObserver(mount);
- observer.observe(root,{childList:true,subtree:true});
- return observer;
-}
-
-if(typeof document!=='undefined'){
- const root=document.querySelector('#app');
- if(root)mountLearningBridgeOnPage(root);
 }
