@@ -19,6 +19,7 @@ test('15 school-university continuity pathways are complete and linked',()=>{
   assert.ok(learningBridgePanel(p.week).includes('data-lb-form="bridge"'));
   assert.ok(learningBridgePanel(p.week).includes('data-lb-form="transfer"'));
   assert.ok(learningBridgePanel(p.week).includes('data-lb-school'));
+  const panel=learningBridgePanel(p.week);assert.match(panel,/cb-lb-visual-school/);assert.match(panel,/cb-lb-visual-bridge/);assert.match(panel,/cb-lb-visual-university/);assert.match(panel,/cb-lb-knowledge-map/);
   assert.equal(gradeUniversityTransfer(p.week,0,0).correct,true);
   assert.equal(gradeUniversityTransfer(p.week,0,1).correct,false);
  }
