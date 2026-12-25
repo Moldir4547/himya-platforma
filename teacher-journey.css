@@ -240,3 +240,26 @@
 .cb-ktz-conclusion p,.cb-ktz-caveat{margin:8px 0 0;line-height:1.7;font-size:.9rem}
 .cb-ktz-caveat{color:#586977}
 @media(max-width:640px){.cb-ktz-map th,.cb-ktz-map td{padding:10px 9px}.cb-ktz-map table{font-size:.84rem}}
+
+/* Abai KazNPU higher-education programme evidence; does not expose uploaded documents. */
+.cb-university-map{margin:25px 0;padding:clamp(16px,2.7vw,28px);background:#f8f8fd;border:1px solid #d8d4eb;border-radius:21px;color:#302c4b}
+.cb-university-map header h4{font-size:clamp(1.22rem,2.5vw,1.6rem);margin:7px 0 12px;color:#3d3165;line-height:1.4}
+.cb-university-map header p{line-height:1.75;color:#584f70;margin:0 0 18px}
+.cb-uni-evidence{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+.cb-uni-evidence article{min-width:0;border:1px solid #e2dfee;border-radius:13px;background:white;padding:16px 18px}
+.cb-uni-evidence strong{color:#4d3982}
+.cb-uni-evidence p{line-height:1.72}
+.cb-uni-evidence small{color:#665d79;line-height:1.65}
+.cb-uni-scroll{overflow-x:auto;margin:13px 0;border:1px solid #e4e0ee;border-radius:10px}
+.cb-university-map table{border-collapse:collapse;text-align:left;width:100%;background:#fff}
+.cb-university-map th,.cb-university-map td{padding:10px 12px;border-bottom:1px solid #ebe7f2;line-height:1.55;vertical-align:top}
+.cb-university-map thead{background:#ede9f7}
+.cb-university-map tbody th{white-space:nowrap}
+.cb-uni-bridge{background:#e9f5f3;border-left:4px solid #299282;padding:15px 18px;border-radius:12px;margin-top:15px}
+.cb-uni-bridge p{margin:8px 0 0;line-height:1.75}
+.cb-uni-version{margin-top:16px;background:white;padding:14px 16px;border:1px solid #e2dfed;border-radius:12px}
+.cb-uni-version summary{cursor:pointer;font-weight:750;color:#493879;line-height:1.6}
+.cb-uni-version p,.cb-uni-missing,.cb-uni-caution{font-size:.9rem;line-height:1.75}
+.cb-uni-missing{margin:15px 0 8px}
+.cb-uni-caution{color:#615b71;margin:0}
+@media(max-width:600px){.cb-university-map th,.cb-university-map td{padding:9px 8px;font-size:.84rem}}
