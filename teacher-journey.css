@@ -263,3 +263,26 @@
 .cb-uni-missing{margin:15px 0 8px}
 .cb-uni-caution{color:#615b71;margin:0}
 @media(max-width:600px){.cb-university-map th,.cb-university-map td{padding:9px 8px;font-size:.84rem}}
+
+/* Syllabus and practicum correspondence */
+.cb-bhtn-syllabus{margin:22px 0;border:1px solid #b8d9d3;background:#f8fcfb;border-radius:18px;padding:18px 20px;color:#22433f}
+.cb-bhtn-syllabus summary{cursor:pointer;font-weight:780;font-size:1.1rem;line-height:1.55;display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.cb-bhtn-syllabus summary small{font-size:.78rem;color:#50736d;font-weight:570}
+.cb-bhtn-intro{line-height:1.7;font-size:.9rem;color:#47645f}
+.cb-bhtn-overflow{overflow-x:auto;border:1px solid #d0e3de;border-radius:12px;background:white;margin:15px 0}
+.cb-bhtn-syllabus table{border-collapse:collapse;width:100%;text-align:left}
+.cb-bhtn-syllabus th,.cb-bhtn-syllabus td{padding:10px 12px;border-bottom:1px solid #e7f0ed;vertical-align:top;line-height:1.6}
+.cb-bhtn-syllabus thead th{background:#e5f2ee;color:#246653}
+.cb-bhtn-syllabus tbody th{font-weight:820;color:#226e5a}
+.cb-bhtn-notice{line-height:1.7;font-size:.86rem;color:#566e68}
+.cb-bhtn-topic{margin:24px 0;padding:clamp(15px,2.5vw,26px);border:1px solid #c8d9e4;border-radius:20px;background:#f7fbfe;color:#294354}
+.cb-bhtn-topic h4{font-size:clamp(1.15rem,2.3vw,1.45rem);margin:8px 0 16px;color:#225071}
+.cb-bhtn-week-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.cb-bhtn-week-list li{display:flex;align-items:start;gap:15px;background:white;border:1px solid #dae7ee;padding:13px 15px;border-radius:11px}
+.cb-bhtn-week{font-weight:770;flex-shrink:0;min-width:64px;color:#266d84;font-size:.82rem}
+.cb-bhtn-week-list strong{font-size:.94rem;line-height:1.5}
+.cb-bhtn-week-list small{display:block;color:#5d7785;margin-top:3px;font-size:.8rem}
+.cb-bhtn-bridge-note{padding:14px 18px;border-left:4px solid #388c80;border-radius:10px;background:#e8f7f2;margin:16px 0}
+.cb-bhtn-bridge-note p,.cb-bhtn-topic>p{line-height:1.72;margin:8px 0}
+.cb-bhtn-limit{font-size:.86rem;color:#59707a}
+@media(max-width:540px){.cb-bhtn-syllabus{padding:13px 11px}.cb-bhtn-week-list li{flex-direction:column;gap:5px}.cb-bhtn-syllabus th,.cb-bhtn-syllabus td{padding:8px;font-size:.82rem}}
