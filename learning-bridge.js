@@ -527,11 +527,11 @@ export function bindLearningBridge(section,state){
   const data=new FormData(form),row=records[current]||(records[current]={bridgeDone:false,transferDone:false,attempts:0});
   let result;
   if(kind==='bridge'){
-   const ans=Number(data.get('bridge-answer'));result=gradeBridgeCheckpoint(current,ans);if(!result)return;
+   const raw=data.get('bridge-answer');if(raw===null)return;const ans=Number(raw);result=gradeBridgeCheckpoint(current,ans);if(!result)return;
    row.bridgeDone=row.bridgeDone||result.correct;
    feedback.innerHTML=(result.correct?'<strong class="cb-lb-success">✓ Дұрыс.</strong>':'<strong class="cb-lb-retry">Қайталау қажет.</strong>')+' <span>'+esc(result.explanation)+'</span>'+(result.correct?'':' <a href="#cb-lb-panel">Мектеп алғышарттарын қайта қараңыз.</a>');
   }else if(kind==='transfer'){
-   result=gradeUniversityTransfer(current,Number(data.get('transfer-answer')),Number(data.get('transfer-reason')));if(!result)return;
+   const rawAnswer=data.get('transfer-answer'),rawReason=data.get('transfer-reason');if(rawAnswer===null||rawReason===null)return;result=gradeUniversityTransfer(current,Number(rawAnswer),Number(rawReason));if(!result)return;
    row.transferDone=row.transferDone||result.correct;
    feedback.innerHTML=(result.correct?'<strong class="cb-lb-success">✓ Жауап пен дәлел дұрыс.</strong>':'<strong class="cb-lb-retry">Қосымша түсіндіру.</strong>')+' Дұрыс жауап: '+esc(result.correctAnswer)+'. Негіздеме: '+esc(result.correctReason)+'.';
   }else return;
