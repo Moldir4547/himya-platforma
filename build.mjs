@@ -36,6 +36,7 @@ const files = [
   "teacher-journey.css",
   "university-control.js",
   "university-lecture-covers.js",
+  "teaching-methods.js",
   "university-lecture-covers.css",
   "university-lecture-topics.webp",
   "university-exercises.html",
