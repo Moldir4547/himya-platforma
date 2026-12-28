@@ -2,15 +2,15 @@
 <html lang="kk">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Үздіксіз білім беру платформасы</title>
     <script>
-      const segmentsToKeep = 1;
+      // GitHub Pages project-site fallback: preserve the requested app route.
       const pageLocation = window.location;
-      const legacyBridgePath = "/himya-platforma/sabaktastyk-kopiri/mugalim-zholy";
-      if (pageLocation.pathname.replace(/\\/$/, "") === legacyBridgePath) { pageLocation.replace(pageLocation.origin + "/himya-platforma/sabaktastyk-kopiri" + pageLocation.search + pageLocation.hash); }
-      const repositoryRoot = pageLocation.pathname.split("/").slice(0, 1 + segmentsToKeep).join("/");
-      const route = pageLocation.pathname.slice(1).split("/").slice(segmentsToKeep).join("/");
-      pageLocation.replace(`${pageLocation.protocol}//${pageLocation.host}${repositoryRoot}/?/${route.replace(/&/g, "~and~")}${pageLocation.search.replace(/&/g, "~and~")}${pageLocation.hash}`);
+      const repositoryRoot = pageLocation.pathname.split("/").slice(0, 2).join("/");
+      const route = pageLocation.pathname.slice(repositoryRoot.length).replace(/^\/+/, "");
+      const target = pageLocation.protocol + "//" + pageLocation.host + repositoryRoot + "/?/" + route.replace(/&/g, "~and~") + pageLocation.search.replace(/&/g, "~and~") + pageLocation.hash;
+      pageLocation.replace(target);
     </script>
   </head>
   <body></body>
