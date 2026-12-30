@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-main
   cancel-in-progress: true
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -30,6 +30,7 @@ jobs:
         run: |
           node --check app.js
           node --check store.js
+          node --check learning-bridge.js
           node --test tests/platform.mjs tests/redox.mjs tests/molar-mass.mjs tests/chem-formula-catalog.mjs
           python3 tests/integration.py
           python3 tests/security.py
