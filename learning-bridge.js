@@ -508,7 +508,9 @@ export function bindLearningBridge(section,state){
   if(!key||state.user?.id!==owner)return;
   try{localStorage.setItem(key,JSON.stringify({version:BRIDGE_LEARNING_VERSION,records}));saved=true;}catch{saved=false;}
  }
+ const refreshRoute=personalRoute(host,key,show,records);
  function update(){
+  refreshRoute();
   const full=BRIDGE_LEARNING_PATHS.filter(p=>records[p.week]?.bridgeDone&&records[p.week]?.transferDone).length;
   const label=host.querySelector('[data-lb-progress]');if(label)label.textContent='Оқу жолы: '+full+' / 15 дәріс жаттығуы толық орындалды';
   host.querySelector('[data-lb-storage]').textContent=key?(saved?'Бұл браузерде аккаунт бойынша сақталады. Ресми зерттеу нәтижесі емес.':'Сақтау қолжетімсіз: жауаптар тек ашық бетте қалады.'):'Қонақ режимі: жаттығуға болады, бірақ нәтиже сақталмайды.';
@@ -555,4 +557,134 @@ export function bindLearningBridge(section,state){
  });
  fixLinks();update();
  return {show};
+}
+
+// Each row pairs two short formative probes with one lecture.
+// The first option in each source tuple is the key; rotate it for display.
+const probes=[
+ ['Зат мөлшері','36 г суда қанша моль бар? M = 18 г/моль.|2|18|0,5','22 г CO₂ үшін M = 44 г/моль. Зат мөлшері қанша?|0,5 моль|2 моль|22 моль','Зат мөлшерін табу үшін массаны молярлық массаға бөліңіз.'],
+ ['Стехиометрия','2H₂ + O₂ → 2H₂O. 4 моль H₂ толық жанғанда қанша O₂ жұмсалады?|2 моль|4 моль|8 моль','N₂ + 3H₂ → 2NH₃. 6 моль H₂ толық жұмсалса, қанша NH₃ түзіледі?|4 моль|2 моль|6 моль','Теңдеудегі коэффициенттер зат мөлшерлерінің қатынасын береді.'],
+ ['Заттардың кластары','Қай зат негізге жатады?|Ca(OH)₂|CaO|CaCl₂','Қай зат тұзға жатады?|K₂SO₄|KOH|SO₃','Негіз құрамында металл катионы мен гидроксид ионы, орта тұзда катион мен қышқыл қалдығы болады.'],
+ ['Атом құрылысы','Mg²⁺ ионында неше электрон бар? Z = 12.|10|12|14','Cl⁻ ионында неше электрон бар? Z = 17.|18|16|17','Бейтарап атомның электрон саны Z-ке тең. Оң ион электрон жоғалтады, теріс ион қосып алады.'],
+ ['Орбитальдар','Бір орбитальға ең көбі неше электрон сыяды?|2|6|8','Үш p-орбитальға барлығы ең көбі неше электрон сыяды?|6|3|8','Бір орбитальда спиндері қарама-қарсы екі электронға дейін болады.'],
+ ['Периодтық заң','Li, Na, K қатарында атом радиусы қалай өзгереді?|Артады|Кемиді|Өзгермейді','Қай атомның радиусы ең кіші?|F|Cl|Br','Негізгі топ бойымен төмен қарай электрон қабаттарының саны артады.'],
+ ['Химиялық байланыс','Қай молекулада полярлы коваленттік байланыс бар?|HCl|Cl₂|N₂','Қай байланыс полярсыз коваленттік байланысқа жатады?|O–O|O–H|H–F','Бірдей атомдарда электртерістілік бірдей, ортақ электрон жұбы тең бөлінеді.'],
+ ['Молекулалық орбитальдар','Қай бөлшек парамагнитті болады?|Жұптаспаған электроны бар|Барлық электроны жұптасқан|Электроны жоқ','Молекулада екі жұптаспаған электрон бар. Ол қандай қасиет көрсетеді?|Парамагниттік|Диамагниттік|Магнит өрісімен әрекеттеспейді','Жұптаспаған электрондар парамагниттік қасиет туғызады.'],
+ ['Энергетика','Тұрақты қысымда жылу бөлінсе, реакция энтальпиясының өзгерісі қандай?|ΔH < 0|ΔH > 0|ΔH = 0','ΔH = +25 кДж болатын процесс қандай?|Эндотермиялық|Экзотермиялық|Жылу әсері жоқ','Тұрақты қысымда жүйе жылу сіңірсе ΔH оң, бөлсе теріс болады.'],
+ ['Химиялық тепе-теңдік','Динамикалық тепе-теңдікте не теңеседі?|Тура және кері реакция жылдамдықтары|Барлық концентрациялар|Барлық зат массалары','Жабық жүйеде тепе-теңдік орнады. Жағдай өзгермесе не болады?|Екі реакция да бірдей жылдамдықпен жүреді|Реакциялар тоқтайды|Тек кері реакция жүреді','Тепе-теңдік кезінде екі бағыттағы жылдамдық бірдей, концентрациялар уақыт бойынша тұрақты.'],
+ ['Ерітінділер','0,3 моль тұздан 1,5 л ерітінді дайындалды. Концентрациясы қанша?|0,2 моль/л|0,45 моль/л|5 моль/л','250 мл 2 моль/л ерітіндіде қанша зат бар?|0,5 моль|8 моль|500 моль','c = n/V. Көлемді литрге айналдырыңыз.'],
+ ['Диссоциация','CaCl₂ толық диссоциацияланғанда бір формулалық бірліктен неше ион түзіледі?|3|2|1','1 моль Na₂SO₄ толық диссоциацияланса, қанша Na⁺ түзіледі?|2 моль|1 моль|3 моль','Формуладағы индекстерді иондар алдындағы коэффициенттерге айналдырыңыз.'],
+ ['Ерітіндінің pH мәні','25 °C-та pH = 4. Ерітінді ортасы қандай?|Қышқыл|Сілтілі|Бейтарап','25 °C-та қай ерітінді сілтілі?|pH = 9|pH = 7|pH = 5','25 °C-та бейтарап су үшін pH = 7. Төмен мән қышқыл, жоғары мән сілтілі ортаны көрсетеді.'],
+ ['Комплексті қосылыстар','[Ag(NH₃)₂]⁺ ионындағы орталық атомды көрсетіңіз.|Ag|N|H','[Cu(H₂O)₆]²⁺ ионындағы лигандты таңдаңыз.|H₂O|Cu²⁺|H₂','Комплексте орталық металл ионына лигандтар координациялық байланыспен қосылады.'],
+ ['Тотығу-тотықсыздану','Fe²⁺ → Fe³⁺ + e⁻ қай процесс?|Тотығу|Тотықсыздану|Гидролиз','Cu²⁺ + 2e⁻ → Cu қай процесс?|Тотықсыздану|Тотығу|Диссоциация','Электрон беру — тотығу, электрон қосып алу — тотықсыздану.']
+];
+function probe(i,phase){
+ const [q,...answers]=probes[i][phase+1].split('|');
+ const key=[1,0,2,2,1,0,1,2,0,2,1,0,0,2,1][i];
+ const at=(key+phase*(1+i%2))%3;
+ return {q,at,choices:answers.map((_,j)=>answers[(j-at+3)%3])};
+}
+function readRounds(value){
+ return Array.isArray(value)?value.filter(r=>r&&Number.isSafeInteger(r.time)&&r.time>0&&r.time<9e15&&Array.isArray(r.answers)&&r.answers.length===15&&r.answers.every(x=>[0,1,2].includes(x))).slice(0,2):[];
+}
+function marks(rounds){
+ return rounds.map((r,k)=>r.answers.map((a,i)=>a===probe(i,k).at));
+}
+function personalRoute(host,key,show,records){
+ const box=document.createElement('section');
+ box.className='cb-route';box.id='personal-route';box.tabIndex=-1;
+ host.querySelector('.cb-lb-toolbar').after(box);
+ box.innerHTML=`<style>
+ .cb-route{padding:clamp(14px,3vw,30px);margin:18px 0;border:1px solid #acd9d6;border-radius:22px;background:linear-gradient(120deg,#eefbf7,#f0f6ff);color:#133653;scroll-margin-top:100px;overflow-wrap:anywhere}
+ .cb-route .cr-body :is(h4,p,strong,legend,label,small){color:inherit}
+ .cb-route h4{font-size:clamp(21px,3vw,29px);margin:8px 0}
+ .cb-route .cr-body button,.cb-route-return{background:#09665f;color:white;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:650;cursor:pointer;white-space:normal;height:auto;min-height:44px;max-width:100%;margin:4px 6px 4px 0}
+ .cb-route .cr-body button:hover,.cb-route-return:hover{background:#124365}
+ .cb-route .cr-body button.secondary{background:white;color:#145850;border:1px solid #8cbab6}
+ .cb-route progress{width:100%;accent-color:#058071;height:14px}
+ .cb-route fieldset{min-width:0;border:0;padding:0;margin:14px 0}
+ .cb-route legend{font-weight:700;font-size:1.12em;margin:10px 0}
+ .cb-route label{display:flex;gap:12px;background:white;border:1px solid #bbd4e0;border-radius:12px;align-items:center;margin:8px 0;padding:14px;cursor:pointer}
+ .cb-route label:has(:checked){background:#d6f5ed;border-color:#09665f}
+ .cb-route input[type=radio]{width:18px;height:18px;accent-color:#09665f}
+ .cb-route .cr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:14px 0}
+ .cb-route .cr-card{background:white;padding:14px;border-radius:14px;border:1px solid #d4e5ed}
+ .cb-route .cr-card b{display:block;font-size:1.35em}
+ .cb-route summary{cursor:pointer;padding:12px 0;font-weight:bold}
+ .cb-route .cr-line{border-top:1px solid #bed5df;padding:12px 0}
+ .cb-route .cr-line p{margin:6px 0}
+ #cb-lb-panel,.cb-learning-bridge .cb-lb-activity{scroll-margin-top:96px}
+ </style><div class="cr-body"></div>`;
+ const body=box.lastElementChild;
+ const back=document.createElement('button');back.className='cb-route-return';back.type='button';back.textContent='↑ Менің оқу жолым';
+ host.querySelector('[data-lb-panel]').after(back);
+ function focus(){box.focus({preventScroll:true});box.scrollIntoView({block:'start'});}
+ back.onclick=focus;
+ const id=key&&key+'.diagnostic.v1';
+ let rounds=[],saved=true,draft=null,i=0;
+ if(id)try{rounds=readRounds(JSON.parse(localStorage.getItem(id)||'[]'));}catch{saved=false;}
+ const btn=(action,label,alt=false)=>`<button type="button" class="${alt?'secondary':''}" data-act="${action}">${action==='start'&&paused?'Жалғастыру →':label}</button>`;
+ const count=a=>a.filter(Boolean).length;
+ function render(){
+ const phase=rounds.length;
+ const note=!id?'Қонақ режимі. Беттен шықсаңыз, нәтиже жоғалады.':saved?'Нәтиже осы браузерде аккаунтыңызға сақталады.':'Сақтау мүмкін болмады. Нәтиже бет жабылғанша ғана көрінеді.';
+ if(draft){
+ const {q,choices}=probe(i,phase);
+ body.innerHTML=`<small>${phase?'ҚАЙТА ТЕКСЕРУ':'КІРІС ДИАГНОСТИКАСЫ'} · ${i+1} / 15</small><h4>${probes[i][0]}</h4>
+ <progress aria-label="Белгіленген жауаптар" max="15" value="${draft.filter(Number.isInteger).length}"></progress>
+ <form data-cr><fieldset><legend>${esc(q)}</legend>${choices.map((c,j)=>`<label><input required type="radio" name="cr" value="${j}" ${draft[i]===j?'checked':''}>${esc(c)}</label>`).join('')}</fieldset>
+ ${i?btn('prev','← Артқа',true):''}<button type="submit">${i===14?'Нәтижені көру':'Келесі →'}</button>${btn('pause','Кейін жалғастыру',true)}</form><small>Аяқталмаған жауаптар осы бетте ғана қалады.</small>`;
+ return;
+ }
+ const scores=marks(rounds),last=scores.at(-1);
+ const top='<small>CHEMBRIDGE · 15 ТАҚЫРЫП</small><h4>Менің оқу жолым</h4>';
+ if(!phase){
+ body.innerHTML=top+'<p>15 сұраққа жауап беріңіз. Қай мектеп тақырыбын қайталау керегін көріп, сол ұғымды 1-курс есебінде қолданып көріңіз.</p>'+btn('start','Кіріс диагностикасын бастау →')+'<p><small>'+note+' Бұл жаттығу ресми бағаға әсер етпейді.</small></p>';return;
+ }
+ const done=j=>records[j+1]?.bridgeDone&&records[j+1]?.transferDone;
+ const step=j=>done(j)?'Талдау':records[j+1]?.bridgeDone?'ЖОО тапсырмасы':last[j]?'Өтпелі тапсырма':'Мектеп тақырыбын қайталау';
+ const order=probes.map((_,j)=>j).sort((a,b)=>Number(!!done(a))-Number(!!done(b))||Number(last[a])-Number(last[b]));
+ const next=order[0],diff=count(last)-count(scores[0]);
+ const details=body.querySelector('details')?.open;
+ body.innerHTML=top+`<div class="cr-grid">${scores.map((s,k)=>`<div class="cr-card">${k?'Қайта тексеру':'Кіріс'}<b>${count(s)} / 15</b><progress aria-label="Дұрыс жауаптар" max="15" value="${count(s)}"></progress><small>${new Date(rounds[k].time).toLocaleDateString('kk-KZ')}${k?' · Айырма '+(diff>0?'+':'')+diff+' жауап':''}</small></div>`).join('')}
+ <div class="cr-card">Екі тапсырмасы орындалған дәрістер<b>${order.filter(done).length} / 15</b><small>Барлық талпыныс · ${order.reduce((s,j)=>s+(records[j+1]?.attempts||0),0)}</small></div></div>
+ <strong>${done(next)?'Барлық дәріс аяқталды':'Келесі қадам · '+probes[next][0]}</strong>
+ <p>${done(next)?'Нәтижеңізді қарап, қиындық тудырған сұрақтарды талдаңыз.':last[next]?'Тірек сұраққа дұрыс жауап бердіңіз. Енді біліміңізді есепте қолданыңыз.':probes[next][3]}</p>
+ ${done(next)?'':btn(next,step(next)+' →')}${phase===1?btn('start','Қайта тексеру · 15 жаңа сұрақ',true):''}
+ <details ${details?'open':''}><summary>Тақырыптар бойынша талдау · ${15-count(last)} сұрақты қайталау керек</summary>
+ ${order.map(j=>`<div class="cr-line"><strong>${j+1}. ${probes[j][0]}</strong>
+ <p>${scores.map((s,k)=>(k?'Қайта':'Кіріс')+(s[j]?' ✓ дұрыс':' × қате')).join(' → ')} · ${records[j+1]?.attempts||0} талпыныс</p>
+ ${scores.map((s,k)=>{if(s[j])return '';const p=probe(j,k);return '<p>'+esc(p.q)+' Сіздің жауабыңыз — '+esc(p.choices[rounds[k].answers[j]])+'. Дұрысы — '+esc(p.choices[p.at])+'.</p>';}).join('')}
+ ${scores.some(s=>!s[j])?'<p>'+probes[j][3]+'</p>':''}${btn(j,done(j)?'✓ Қайта қарау':step(j),true)}</div>`).join('')}</details>
+ <p><small>${note} Әр тақырыпқа бір сұрақтан берілді. Екі нұсқаның күрделілігі тең екені тексерілмеген. Нәтиже оқу бағытын таңдауға арналған.</small></p>`;
+ }
+ let paused=null;
+ body.onchange=e=>{if(e.target.name==='cr'&&draft){draft[i]=Number(e.target.value);body.querySelector('progress').value=draft.filter(Number.isInteger).length;}};
+ body.onclick=e=>{
+ const action=e.target.closest('[data-act]')?.dataset.act;if(action==null)return;
+ if(action==='start'){if(rounds.length>=2)return;draft=paused||Array(15).fill(null);if(!paused)i=0;paused=null;}
+ else if(action==='prev')i=Math.max(0,i-1);
+ else if(action==='pause'){paused=draft;draft=null;}
+ else{
+ const j=Number(action);show(j+1);
+ const panel=host.querySelector('[data-lb-panel]');
+ const target=records[j+1]?.bridgeDone&&!records[j+1].transferDone?panel.querySelector('[data-lb-form="transfer"]')?.parentElement:panel;
+ (target||panel).scrollIntoView({block:'start'});return;
+ }
+ render();focus();
+ };
+ body.onsubmit=e=>{
+ e.preventDefault();if(!draft)return;
+ const raw=new FormData(e.target).get('cr');if(raw===null)return;draft[i]=Number(raw);
+ if(i<14)i++;
+ else if(draft.includes(null))i=draft.indexOf(null);
+ else{
+ rounds.push({time:Date.now(),answers:draft});draft=null;
+ if(id)try{localStorage.setItem(id,JSON.stringify(rounds));saved=true;}catch{saved=false;}
+ }
+ render();focus();
+ };
+ render();
+ if(location.hash==='#personal-route')requestAnimationFrame(focus);
+ return ()=>{if(!draft)render();};
 }
