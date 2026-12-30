@@ -2,7 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [pages-retry-181]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-retry-181
   cancel-in-progress: true
 
 jobs:
@@ -19,9 +19,11 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: d5b4ccc2542de8f216718e4181cf61e93c0426ee
       - uses: actions/configure-pages@v5
       - uses: actions/setup-node@v4
         with:
@@ -41,6 +43,8 @@ jobs:
           path: dist
       - name: Wait for artifact metadata
         run: sleep 5
+      - name: Confirm the tested revision is still main
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
