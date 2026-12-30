@@ -508,12 +508,12 @@ export function bindLearningBridge(section,state){
   if(!key||state.user?.id!==owner)return;
   try{localStorage.setItem(key,JSON.stringify({version:BRIDGE_LEARNING_VERSION,records}));saved=true;}catch{saved=false;}
  }
- const refreshRoute=personalRoute(host,key,show,records);
+ const refreshRoute=personalRoute(host,key,show,records,owner,()=>show(current));
  function update(){
   refreshRoute();
   const full=BRIDGE_LEARNING_PATHS.filter(p=>records[p.week]?.bridgeDone&&records[p.week]?.transferDone).length;
   const label=host.querySelector('[data-lb-progress]');if(label)label.textContent='Оқу жолы: '+full+' / 15 дәріс жаттығуы толық орындалды';
-  host.querySelector('[data-lb-storage]').textContent=key?(saved?'Бұл браузерде аккаунт бойынша сақталады. Ресми зерттеу нәтижесі емес.':'Сақтау қолжетімсіз: жауаптар тек ашық бетте қалады.'):'Қонақ режимі: жаттығуға болады, бірақ нәтиже сақталмайды.';
+  host.querySelector('[data-lb-storage]').textContent=key?(saved?'Жаттығулардың көшірмесі осы браузерде сақталады. Сервер күйін төменнен қараңыз.':'Браузерге көшірме сақталмады. Сервер күйін тексеріңіз.'):'Қонақ режимі: жаттығуға болады, бірақ нәтиже сақталмайды.';
   host.querySelectorAll('[data-lb-week]').forEach(b=>{
    const w=Number(b.dataset.lbWeek),done=records[w]?.bridgeDone&&records[w]?.transferDone;
    b.setAttribute('aria-pressed',String(w===current));
@@ -552,7 +552,7 @@ export function bindLearningBridge(section,state){
    feedback.innerHTML=(result.correct?'<strong class="cb-lb-success">✓ Жауап пен дәлел дұрыс.</strong>':'<strong class="cb-lb-retry">Қосымша түсіндіру.</strong>')+' Дұрыс жауап: '+esc(result.correctAnswer)+'. Негіздеме: '+esc(result.correctReason)+'.';
   }else return;
   row.attempts=Math.min(10000,(row.attempts||0)+1);
-  persist();update();
+  persist();update();refreshRoute.sync();
   if(row.bridgeDone&&row.transferDone)host.querySelector('[data-lb-status]').textContent=current+'-дәріс бойынша екі қалыптастырушы тапсырма орындалды. Бұл — меңгеру деңгейі туралы зерттеу қорытындысы емес.';
  });
  fixLinks();update();
@@ -590,7 +590,66 @@ function readRounds(value){
 function marks(rounds){
  return rounds.map((r,k)=>r.answers.map((a,i)=>a===probe(i,k).at));
 }
-function personalRoute(host,key,show,records){
+
+// Small, private-to-account formative results. Never use for grading or access control.
+// Each lecture and round has its own key so independent updates do not overwrite one another.
+function routeFields(rounds,records){
+ const fields={};
+ marks(rounds).forEach((row,k)=>{
+  const r=rounds[k];
+  fields['cb15_v1_d'+k]=[r.time,r.answers.join(''),row.filter(Boolean).length];
+ });
+ for(let n=1;n<=15;n++){
+  const r=records[n];
+  if(r&&(r.attempts||r.bridgeDone||r.transferDone))fields['cb15_v1_w'+n]=4*r.attempts+Number(r.bridgeDone)+2*Number(r.transferDone);
+ }
+ return fields;
+}
+function mergeRoute(meta,rounds,records){
+ const remote=[];
+ for(let k=0;k<2;k++){
+  const v=meta['cb15_v1_d'+k];
+  if(v==null){if(k===0&&meta.cb15_v1_d1!=null)throw Error('round order');break;}
+  if(!Array.isArray(v)||typeof v[1]!=='string'||!/^([012]{15})$/.test(v[1]))throw Error('round');
+  const r=readRounds([{time:v[0],answers:Array.from(v[1],Number)}])[0];
+  if(!r)throw Error('time');
+  if(rounds[k]&&(rounds[k].time!==r.time||rounds[k].answers.join('')!==v[1]))throw Error('conflict');
+  remote.push(r);
+ }
+ const rows={};
+ for(let n=1;n<=15;n++){
+  const v=meta['cb15_v1_w'+n];
+  if(v==null)continue;
+  if(!Number.isInteger(v)||v<0||v>40003)throw Error('record');
+  const old=records[n];
+  rows[n]={bridgeDone:!!(v&1)||!!old?.bridgeDone,transferDone:!!(v&2)||!!old?.transferDone,attempts:Math.max(Math.floor(v/4),old?.attempts||0)};
+ }
+ Object.assign(records,rows);
+ for(const r of remote.slice(rounds.length))rounds.push(r);
+}
+async function syncRoute(store,owner,rounds,records){
+ async function account(patch){
+  const session=await store.validSession();
+  if(!owner||!session?.access_token||session.user?.id!==owner)throw Error('session');
+  const u=await store.request('/auth/v1/user',{headers:store.headers(session.access_token),cache:'no-store',
+   ...(patch?{method:'PUT',body:JSON.stringify({data:patch})}:{})});
+  if(u?.id!==owner||store.session()?.user?.id!==owner)throw Error('session');
+  return u.user_metadata||{};
+ }
+ const meta=await account();
+ mergeRoute(meta,rounds,records);
+ const expected=routeFields(rounds,records);
+ const different=(m,k)=>JSON.stringify(m[k])!==JSON.stringify(expected[k]);
+ const patch=Object.fromEntries(Object.keys(expected).filter(k=>different(meta,k)).map(k=>[k,expected[k]]));
+ if(Object.keys(patch).length){
+  await account(patch);
+  const check=await account();
+  if(Object.keys(expected).some(k=>different(check,k)))throw Error('verify');
+ }
+ return Object.keys(expected).length;
+}
+
+function personalRoute(host,key,show,records,owner,restore){
  const box=document.createElement('section');
  box.className='cb-route';box.id='personal-route';box.tabIndex=-1;
  host.querySelector('.cb-lb-toolbar').after(box);
@@ -627,7 +686,7 @@ function personalRoute(host,key,show,records){
  const count=a=>a.filter(Boolean).length;
  function render(){
  const phase=rounds.length;
- const note=!id?'Қонақ режимі. Беттен шықсаңыз, нәтиже жоғалады.':saved?'Нәтиже осы браузерде аккаунтыңызға сақталады.':'Сақтау мүмкін болмады. Нәтиже бет жабылғанша ғана көрінеді.';
+ const note=!id?'Қонақ режимі. Нәтижені серверде сақтау үшін тестке дейін жүйеге кіріңіз.':saved?'Нәтиженің жергілікті көшірмесі осы браузерде сақталады.':'Жергілікті көшірме сақталмады. Сервер күйін тексеріңіз.';
  if(draft){
  const {q,choices}=probe(i,phase);
  body.innerHTML=`<small>${phase?'ҚАЙТА ТЕКСЕРУ':'КІРІС ДИАГНОСТИКАСЫ'} · ${i+1} / 15</small><h4>${probes[i][0]}</h4>
@@ -658,13 +717,49 @@ function personalRoute(host,key,show,records){
  ${scores.some(s=>!s[j])?'<p>'+probes[j][3]+'</p>':''}${btn(j,done(j)?'✓ Қайта қарау':step(j),true)}</div>`).join('')}</details>
  <p><small>${note} Әр тақырыпқа бір сұрақтан берілді. Екі нұсқаның күрделілігі тең екені тексерілмеген. Нәтиже оқу бағытын таңдауға арналған.</small></p>`;
  }
- let paused=null;
+ const status=document.createElement('div');
+ status.setAttribute('role','status');
+ status.style.cssText='padding:10px 0;color:#164b60;font-weight:600';
+ box.prepend(status);
+ let busy=false,pending=false,initial=true,store;
+ const sync=async()=>{
+  if(!id||!owner)return;
+  if(busy){pending=true;return;}
+  busy=true;
+  if(initial)body.inert=true;
+  window.removeEventListener('online',retryOnline);
+  status.textContent='Сервердегі нәтижелер тексерілуде…';
+  try{
+   if(!store)store=(await import('./store.js')).createStore();
+   const before=JSON.stringify(records),phaseBefore=rounds.length;
+   const total=await syncRoute(store,owner,rounds,records);
+   if(!box.isConnected)return;
+   try{
+    localStorage.setItem(id,JSON.stringify(rounds));
+    localStorage.setItem(key,JSON.stringify({version:BRIDGE_LEARNING_VERSION,records}));
+    saved=true;
+   }catch{saved=false;}
+   status.textContent=total?'✓ Серверге сақталды · нәтиже қайта оқылып, тексерілді.':'Серверге қосылды. Аяқталған тапсырмалар аккаунтыңызға сақталады.';
+   if(draft&&phaseBefore!==rounds.length){draft=null;i=0;}
+   if(before!==JSON.stringify(records))restore();
+   if(!draft){if(paused&&rounds.length!==pausedPhase)paused=null;render();}
+  }catch(error){
+   status.textContent=error.message==='conflict'?'Бұл браузердегі және сервердегі жауаптар әртүрлі. Екі нұсқа да өзгеріссіз қалды. ': 'Серверге сақталғаны расталмады. Интернет пен аккаунтыңызды тексеріңіз. ';
+   const retry=document.createElement('button');retry.type='button';retry.textContent='Қайта тексеру';retry.onclick=sync;status.append(retry);
+   if(box.isConnected)window.addEventListener('online',retryOnline,{once:true});
+  }finally{
+   initial=false;body.inert=false;busy=false;
+   if(pending){pending=false;void sync();}
+  }
+ };
+ function retryOnline(){if(box.isConnected)void sync();}
+ let paused=null,pausedPhase=-1;
  body.onchange=e=>{if(e.target.name==='cr'&&draft){draft[i]=Number(e.target.value);body.querySelector('progress').value=draft.filter(Number.isInteger).length;}};
  body.onclick=e=>{
  const action=e.target.closest('[data-act]')?.dataset.act;if(action==null)return;
  if(action==='start'){if(rounds.length>=2)return;draft=paused||Array(15).fill(null);if(!paused)i=0;paused=null;}
  else if(action==='prev')i=Math.max(0,i-1);
- else if(action==='pause'){paused=draft;draft=null;}
+ else if(action==='pause'){paused=draft;pausedPhase=rounds.length;draft=null;}
  else{
  const j=Number(action);show(j+1);
  const panel=host.querySelector('[data-lb-panel]');
@@ -679,12 +774,14 @@ function personalRoute(host,key,show,records){
  if(i<14)i++;
  else if(draft.includes(null))i=draft.indexOf(null);
  else{
- rounds.push({time:Date.now(),answers:draft});draft=null;
+ rounds.push({time:Date.now(),answers:draft});draft=null;void sync();
  if(id)try{localStorage.setItem(id,JSON.stringify(rounds));saved=true;}catch{saved=false;}
  }
  render();focus();
  };
  render();
  if(location.hash==='#personal-route')requestAnimationFrame(focus);
- return ()=>{if(!draft)render();};
+ const refresh=()=>{if(!draft)render();};refresh.sync=sync;
+ if(id)void sync();
+ return refresh;
 }
